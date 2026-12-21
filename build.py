@@ -9,7 +9,7 @@ from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 ROOT = Path(__file__).resolve().parent
-DEVICES_FOLDER = ROOT / "devices"
+DEVICES_FOLDER = ROOT / "components"
 BUILD_FOLDER = ROOT / "build"
 COMPONENTS_FOLDER = BUILD_FOLDER / "components"
 
@@ -39,12 +39,101 @@ TAG_STYLE = (
 )
 
 HELVETICA_WIDTHS_FROM_SPACE_TO_TILDE = [
-    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
-    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
-    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
-    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
-    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
-    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+    278,
+    278,
+    355,
+    556,
+    556,
+    889,
+    667,
+    191,
+    333,
+    333,
+    389,
+    584,
+    278,
+    333,
+    278,
+    278,
+    556,
+    556,
+    556,
+    556,
+    556,
+    556,
+    556,
+    556,
+    556,
+    556,
+    278,
+    278,
+    584,
+    584,
+    584,
+    556,
+    1015,
+    667,
+    667,
+    722,
+    722,
+    667,
+    611,
+    778,
+    722,
+    278,
+    500,
+    667,
+    556,
+    833,
+    722,
+    778,
+    667,
+    778,
+    722,
+    667,
+    611,
+    722,
+    667,
+    944,
+    667,
+    667,
+    611,
+    278,
+    278,
+    278,
+    469,
+    556,
+    333,
+    556,
+    556,
+    500,
+    556,
+    556,
+    278,
+    556,
+    556,
+    222,
+    222,
+    500,
+    222,
+    833,
+    556,
+    556,
+    556,
+    556,
+    333,
+    500,
+    278,
+    556,
+    500,
+    722,
+    500,
+    500,
+    500,
+    334,
+    260,
+    334,
+    584,
 ]
 OTHER_CHARACTER_WIDTH = 556
 
@@ -58,7 +147,9 @@ def read_device(path):
     device = {"title": path.stem, "label": [], "inputs": [], "outputs": []}
     section = None
 
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), 1
+    ):
         location = f"{path.name} line {line_number}"
 
         is_label_line = section == "label" and line.startswith(" ")
@@ -72,7 +163,10 @@ def read_device(path):
 
         has_quotes_or_brackets = re.search(r"""(: +|- +)["'\[{]""", line)
         if has_quotes_or_brackets:
-            fail(location, "write names as plain text, without quotes or brackets around them")
+            fail(
+                location,
+                "write names as plain text, without quotes or brackets around them",
+            )
 
         if line in ("label: |", "inputs:", "outputs:"):
             section = line.split(":")[0]
@@ -97,7 +191,10 @@ def read_device(path):
 
 def expand_port(label, tag, location):
     if len(tag) > MAX_TAG_CHARACTERS:
-        fail(location, f"connector '{tag}' is longer than {MAX_TAG_CHARACTERS} characters")
+        fail(
+            location,
+            f"connector '{tag}' is longer than {MAX_TAG_CHARACTERS} characters",
+        )
     if ".." not in label:
         return [(label, tag)]
 
@@ -109,7 +206,9 @@ def expand_port(label, tag, location):
     last_number = int(port_range[3])
     if first_number >= last_number:
         fail(location, f"the range in '{label}' has to count up")
-    return [(f"{name} {number}", tag) for number in range(first_number, last_number + 1)]
+    return [
+        (f"{name} {number}", tag) for number in range(first_number, last_number + 1)
+    ]
 
 
 def check_device(device, location):
@@ -129,7 +228,9 @@ def text_width(text, font_size):
     total_width = 0
     for character in text:
         if " " <= character <= "~":
-            total_width += HELVETICA_WIDTHS_FROM_SPACE_TO_TILDE[ord(character) - ord(" ")]
+            total_width += HELVETICA_WIDTHS_FROM_SPACE_TO_TILDE[
+                ord(character) - ord(" ")
+            ]
         else:
             total_width += OTHER_CHARACTER_WIDTH
     return total_width * font_size / 1000
@@ -139,7 +240,9 @@ def round_up(value, step):
     return math.ceil(value / step) * step
 
 
-def shape_xml(shape_id, parent_id, style, text, x, y, width, height, is_connectable=True):
+def shape_xml(
+    shape_id, parent_id, style, text, x, y, width, height, is_connectable=True
+):
     return (
         f'<mxCell id="{shape_id}" parent="{parent_id}" style={quoteattr(style)} '
         f'value={quoteattr(text)} vertex="1" connectable="{int(is_connectable)}">'
@@ -154,7 +257,9 @@ def draw_device(device):
     has_name_on_top = row_count > MAX_ROWS_WITH_CENTERED_NAME
 
     name_width = max(text_width(line, NAME_FONT_SIZE) for line in device["label"])
-    longest_label_width = max(text_width(label, LABEL_FONT_SIZE) for label, tag in inputs + outputs)
+    longest_label_width = max(
+        text_width(label, LABEL_FONT_SIZE) for label, tag in inputs + outputs
+    )
     label_columns_width = 2 * (longest_label_width + LABEL_PADDING)
     width = round_up(label_columns_width + name_width + NAME_PADDING, 20)
 
@@ -172,11 +277,15 @@ def draw_device(device):
     device_id = 2
     escaped_lines = [html.escape(line, quote=False) for line in device["label"]]
     name = "<br>".join(escaped_lines)
-    shapes = [shape_xml(device_id, 1, device_style, name, left_margin, 0, width, height)]
+    shapes = [
+        shape_xml(device_id, 1, device_style, name, left_margin, 0, width, height)
+    ]
 
     for side, ports in (("left", inputs), ("right", outputs)):
         for row, (label, tag) in enumerate(ports):
-            label_width = round_up(text_width(label, LABEL_FONT_SIZE) + LABEL_PADDING, 10)
+            label_width = round_up(
+                text_width(label, LABEL_FONT_SIZE) + LABEL_PADDING, 10
+            )
             label_width = max(label_width, MIN_LABEL_WIDTH)
             label_x = 0
             tag_x = -TAG_WIDTH
@@ -189,15 +298,31 @@ def draw_device(device):
             row_y = first_row_y + row * ROW_HEIGHT
             tag_y = row_y + (ROW_HEIGHT - TAG_HEIGHT) // 2
             label_id = device_id + len(shapes)
-            shapes.append(shape_xml(
-                label_id, device_id, LABEL_STYLE.format(align=side),
-                html.escape(label, quote=False), label_x, row_y, label_width, ROW_HEIGHT,
-                is_connectable=False,
-            ))
-            shapes.append(shape_xml(
-                label_id + 1, device_id, TAG_STYLE.format(connection_x=connection_x),
-                html.escape(tag, quote=False), tag_x, tag_y, TAG_WIDTH, TAG_HEIGHT,
-            ))
+            shapes.append(
+                shape_xml(
+                    label_id,
+                    device_id,
+                    LABEL_STYLE.format(align=side),
+                    html.escape(label, quote=False),
+                    label_x,
+                    row_y,
+                    label_width,
+                    ROW_HEIGHT,
+                    is_connectable=False,
+                )
+            )
+            shapes.append(
+                shape_xml(
+                    label_id + 1,
+                    device_id,
+                    TAG_STYLE.format(connection_x=connection_x),
+                    html.escape(tag, quote=False),
+                    tag_x,
+                    tag_y,
+                    TAG_WIDTH,
+                    TAG_HEIGHT,
+                )
+            )
 
     return {
         "title": device["title"],
@@ -223,12 +348,17 @@ def read_drawing(path):
         fail(path.name, f"it needs exactly one page, but has {len(pages)}")
     root = pages[0].find("mxGraphModel/root")
     if root is None:
-        fail(path.name, "turn off File > Properties > Compressed in draw.io and save it again")
+        fail(
+            path.name,
+            "turn off File > Properties > Compressed in draw.io and save it again",
+        )
 
     cells = list(root.iter("mxCell"))
     layer_ids = [cell.get("id") for cell in cells if cell.get("parent") == "0"]
     top_cells = [cell for cell in cells if cell.get("parent") in layer_ids]
-    shapes = [cell.find("mxGeometry") for cell in top_cells if cell.get("vertex") == "1"]
+    shapes = [
+        cell.find("mxGeometry") for cell in top_cells if cell.get("vertex") == "1"
+    ]
     if not shapes:
         fail(path.name, "the page has no shapes")
 
@@ -284,13 +414,19 @@ def write_components(components):
         old_path.unlink()
     for name, component in components.items():
         title = quoteattr(component["title"])
-        drawing = f"<mxfile><diagram name={title}>{component['xml']}</diagram></mxfile>\n"
+        drawing = (
+            f"<mxfile><diagram name={title}>{component['xml']}</diagram></mxfile>\n"
+        )
         (COMPONENTS_FOLDER / f"{name}.drawio").write_text(drawing, encoding="utf-8")
 
 
 def write_library(components):
     entries = [
-        {**component, "xml": html.escape(component["xml"], quote=False), "aspect": "fixed"}
+        {
+            **component,
+            "xml": html.escape(component["xml"], quote=False),
+            "aspect": "fixed",
+        }
         for component in components.values()
     ]
     entries.sort(key=lambda entry: entry["title"].lower())
