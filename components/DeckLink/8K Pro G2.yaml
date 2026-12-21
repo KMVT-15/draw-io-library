@@ -1,0 +1,12 @@
+label: |
+  DeckLink
+  8K Pro G2
+
+inputs:
+  - HDMI In: HDMI
+  - Ref In: BNC
+
+outputs:
+  - SDI 1..4: SDI
+  - HDMI Out: HDMI
+  - RS-422: DB9

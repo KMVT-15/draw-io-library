@@ -1,0 +1,8 @@
+label: |
+  DeckLink Duo 2
+
+inputs:
+  - Ref In: BNC
+
+outputs:
+  - SDI 1..4: SDI

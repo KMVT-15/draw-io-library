@@ -1,0 +1,9 @@
+label: |
+  DeckLink
+  Duo 2 Mini
+
+inputs:
+  - Ref In: mDIN
+
+outputs:
+  - SDI 1..4: mDIN

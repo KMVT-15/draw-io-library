@@ -1,0 +1,9 @@
+label: |
+  DeckLink
+  8K Pro Mini
+
+inputs:
+  - Ref In: uBNC
+
+outputs:
+  - SDI 1..4: uBNC
