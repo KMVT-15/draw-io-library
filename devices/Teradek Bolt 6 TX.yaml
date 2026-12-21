@@ -1,0 +1,10 @@
+label: |
+  Teradek
+  Bolt 6 TX
+
+inputs:
+  - SDI In: SDI
+  - HDMI In: HDMI
+
+outputs:
+  - SDI Loop Out: SDI

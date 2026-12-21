@@ -1,0 +1,13 @@
+label: |
+  Magewell
+  Ultra Encode
+
+inputs:
+  - HDMI In: HDMI
+  - Line In: 3.5mm
+
+outputs:
+  - HDMI Loop Out: HDMI
+  - Line Out: 3.5mm
+  - Ethernet: RJ45
+  - USB-A: USB-A

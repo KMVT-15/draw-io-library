@@ -1,0 +1,7 @@
+label: |
+  Apple TV 4K
+  3rd Gen
+
+outputs:
+  - HDMI Out: HDMI
+  - Ethernet: RJ45

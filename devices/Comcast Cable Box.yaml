@@ -1,0 +1,6 @@
+label: |
+  Comcast
+  Cable Box
+
+outputs:
+  - HDMI Out: HDMI

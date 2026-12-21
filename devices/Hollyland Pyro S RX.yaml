@@ -1,0 +1,8 @@
+label: |
+  Hollyland
+  Pyro S RX
+
+outputs:
+  - SDI Out: SDI
+  - HDMI Out: HDMI
+  - USB-C: USB-C

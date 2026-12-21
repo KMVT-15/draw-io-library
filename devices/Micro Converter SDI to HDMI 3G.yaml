@@ -1,0 +1,10 @@
+label: |
+  Micro Converter
+  SDI to HDMI 3G
+
+inputs:
+  - SDI In: SDI
+
+outputs:
+  - HDMI Out: HDMI
+  - SDI Loop Out: SDI

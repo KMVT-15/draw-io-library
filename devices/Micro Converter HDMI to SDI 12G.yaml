@@ -1,0 +1,9 @@
+label: |
+  Micro Converter
+  HDMI to SDI 12G
+
+inputs:
+  - HDMI In: HDMI
+
+outputs:
+  - SDI Out 1..2: SDI

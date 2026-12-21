@@ -1,0 +1,7 @@
+label: |
+  Teradek
+  Bolt 6 RX
+
+outputs:
+  - SDI Out: SDI
+  - HDMI Out: HDMI

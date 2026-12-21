@@ -1,0 +1,10 @@
+label: |
+  Hollyland
+  Pyro S TX
+
+inputs:
+  - SDI In: SDI
+  - HDMI In: HDMI
+
+outputs:
+  - USB-C: USB-C

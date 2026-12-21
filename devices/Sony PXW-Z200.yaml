@@ -1,0 +1,15 @@
+label: |
+  Sony PXW-Z200
+
+inputs:
+  - TC In/Out: BNC
+  - Audio In 1..2: XLR
+  - Audio In 3: 3.5mm
+  - Remote: 2.5mm
+
+outputs:
+  - SDI Out: SDI
+  - HDMI Out: HDMI
+  - Headphones: 3.5mm
+  - Ethernet: RJ45
+  - USB-C: USB-C

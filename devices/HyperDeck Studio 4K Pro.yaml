@@ -1,0 +1,23 @@
+label: |
+  HyperDeck
+  Studio 4K Pro
+
+inputs:
+  - SDI In: SDI
+  - HDMI In: HDMI
+  - Ref In: BNC
+  - Timecode In: XLR
+  - RS-422 In: DB9
+  - Ethernet: RJ45
+
+outputs:
+  - SDI Out A: SDI
+  - SDI Out B: SDI
+  - SDI Loop Out: SDI
+  - SDI Monitor Out: SDI
+  - HDMI Out: HDMI
+  - Ref Out: BNC
+  - Timecode Out: XLR
+  - RS-422 Out: DB9
+  - USB-C: USB-C
+  - Headphones: 1/4"

@@ -1,0 +1,12 @@
+label: |
+  Smart VideoHub
+  CleanSwitch 12x12
+
+inputs:
+  - In 1..12: SDI
+  - Ref In: BNC
+  - RS-422: RJ-6
+  - Ethernet: RJ45
+
+outputs:
+  - Out 1..12: SDI

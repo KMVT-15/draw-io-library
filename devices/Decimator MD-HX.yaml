@@ -1,0 +1,15 @@
+label: |
+  Decimator
+  MD-HX
+
+inputs:
+  - SDI In: SDI
+  - HDMI In: HDMI
+  - USB: USB
+
+outputs:
+  - SDI Out 1A: SDI
+  - SDI Out 1B: SDI
+  - SDI Out 2A: SDI
+  - SDI Out 2B: SDI
+  - HDMI Out: HDMI

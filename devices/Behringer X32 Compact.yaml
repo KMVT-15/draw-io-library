@@ -1,0 +1,28 @@
+label: |
+  Behringer
+  X32 Compact
+
+inputs:
+  - In 1..16: XLR
+  - Aux In 1..6: 1/4"
+  - Aux In L: RCA
+  - Aux In R: RCA
+  - Talkback In: XLR
+  - MIDI In: DIN
+
+outputs:
+  - Out 1..8: XLR
+  - Aux Out 1..6: 1/4"
+  - Aux Out L: RCA
+  - Aux Out R: RCA
+  - Monitor Out L: 1/4"
+  - Monitor Out R: 1/4"
+  - Headphones 1..2: 1/4"
+  - AES/EBU Out: XLR
+  - AES50 A: RJ45
+  - AES50 B: RJ45
+  - Ultranet: RJ45
+  - MIDI Out: DIN
+  - Ethernet: RJ45
+  - X-USB Card: USB-B
+  - USB-A: USB-A

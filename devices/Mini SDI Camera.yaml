@@ -1,0 +1,5 @@
+label: |
+  Mini SDI Camera
+
+outputs:
+  - SDI Out: SDI

@@ -1,0 +1,9 @@
+label: |
+  Raspberry Pi 4B
+
+outputs:
+  - HDMI Out 1..2: uHDMI
+  - AV Out: 3.5mm
+  - Ethernet: RJ45
+  - USB 3.0 1..2: USB-A
+  - USB 2.0 1..2: USB-A

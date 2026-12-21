@@ -1,0 +1,17 @@
+title: ATEM Constellation 2 M/E 4K
+label: |
+  ATEM Constellation
+  2 M/E 4K
+
+inputs:
+  - In 1..20: SDI
+  - Audio In 1..2: 1/4"
+  - Ref In: BNC
+
+outputs:
+  - Out 1..12: SDI
+  - MV 1..2: SDI
+  - USB-C: USB-C
+  - Ethernet: RJ45
+  - Talkback: RJ45
+  - Headset: XLR

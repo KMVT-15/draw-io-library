@@ -1,0 +1,12 @@
+label: |
+  Micro Studio
+  Camera 4K G2
+
+inputs:
+  - SDI In: SDI
+  - Mic/TC In: 3.5mm
+
+outputs:
+  - SDI Out: SDI
+  - HDMI Out: HDMI
+  - USB-C: USB-C

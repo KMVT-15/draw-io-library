@@ -1,0 +1,24 @@
+label: |
+  UltraStudio 4K
+  Mini
+
+inputs:
+  - TB In: TB
+  - SDI In: SDI
+  - HDMI In: HDMI
+  - Ref In: BNC
+  - Y/Composite In: BNC
+  - B-Y In: BNC
+  - R-Y In: BNC
+  - Audio In 1..2: 1/4"
+  - Mic In: XLR
+
+outputs:
+  - SDI Out A: SDI
+  - SDI Out B: SDI
+  - SDI Loop Out: SDI
+  - HDMI Out: HDMI
+  - Audio Out 1..2: 1/4"
+  - Headphones: 3.5mm
+  - RS-422: DB9
+  - USB-C: USB-C
