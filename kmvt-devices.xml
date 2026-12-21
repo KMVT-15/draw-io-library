@@ -110,5 +110,19 @@
     "h": 40,
     "aspect": "fixed",
     "title": "4K Television"
+  },
+  {
+    "xml": "&lt;mxGraphModel&gt;&lt;root&gt;&lt;mxCell id=\"0\"/&gt;&lt;mxCell id=\"1\" parent=\"0\"/&gt;&lt;mxCell id=\"2\" parent=\"1\" style=\"shape=mxgraph.arrows2.arrow;dy=0;dx=10;notch=0;whiteSpace=wrap;html=1;fontSize=10;align=center;verticalAlign=middle;spacing=0;points=[[0,0.5]];\" value=\"Label\" vertex=\"1\" connectable=\"1\"&gt;&lt;mxGeometry x=\"0\" y=\"0\" width=\"100\" height=\"20\" as=\"geometry\"/&gt;&lt;/mxCell&gt;&lt;/root&gt;&lt;/mxGraphModel&gt;",
+    "w": 100,
+    "h": 20,
+    "aspect": "fixed",
+    "title": "Connector In (wire enters portal)"
+  },
+  {
+    "xml": "&lt;mxGraphModel&gt;&lt;root&gt;&lt;mxCell id=\"0\"/&gt;&lt;mxCell id=\"1\" parent=\"0\"/&gt;&lt;mxCell id=\"2\" parent=\"1\" style=\"shape=mxgraph.arrows2.arrow;dy=0;dx=10;notch=0;whiteSpace=wrap;html=1;fontSize=10;align=center;verticalAlign=middle;spacing=0;points=[[1,0.5]];\" value=\"Label\" vertex=\"1\" connectable=\"1\"&gt;&lt;mxGeometry x=\"0\" y=\"0\" width=\"100\" height=\"20\" as=\"geometry\"/&gt;&lt;/mxCell&gt;&lt;/root&gt;&lt;/mxGraphModel&gt;",
+    "w": 100,
+    "h": 20,
+    "aspect": "fixed",
+    "title": "Connector Out (wire leaves portal)"
   }
 ]</mxlibrary>
