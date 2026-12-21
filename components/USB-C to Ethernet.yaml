@@ -1,0 +1,8 @@
+label: |
+  USB-C to Ethernet
+
+inputs:
+  - USB-C: USB-C
+
+outputs:
+  - Ethernet: RJ45

@@ -1,0 +1,11 @@
+label: |
+  ATEM SDI Pro ISO
+
+inputs:
+  - SDI In 1..4: SDI
+  - Mic In 1..2: 3.5mm
+
+outputs:
+  - SDI Out 1..2: SDI
+  - Ethernet: RJ45
+  - USB-C: USB-C

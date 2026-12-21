@@ -1,0 +1,5 @@
+label: |
+  DSLR Camera
+
+outputs:
+  - HDMI Out: HDMI

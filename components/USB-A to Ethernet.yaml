@@ -1,0 +1,8 @@
+label: |
+  USB-A to Ethernet
+
+inputs:
+  - USB-A: USB-A
+
+outputs:
+  - Ethernet: RJ45

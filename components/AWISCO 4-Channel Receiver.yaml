@@ -1,0 +1,11 @@
+label: |
+  AWISCO
+  4-Channel Receiver
+
+outputs:
+  - Audio Out A: 1/4"
+  - Audio Out B: 1/4"
+  - Audio Out C: 1/4"
+  - Audio Out D: 1/4"
+  - Mix Out: 1/4"
+  - Mix Out Bal: XLR

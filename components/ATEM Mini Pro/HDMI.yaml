@@ -1,0 +1,11 @@
+label: |
+  ATEM Mini Pro
+
+inputs:
+  - HDMI In 1..4: HDMI
+  - Mic In 1..2: 3.5mm
+
+outputs:
+  - HDMI Out: HDMI
+  - Ethernet: RJ45
+  - USB-C: USB-C
