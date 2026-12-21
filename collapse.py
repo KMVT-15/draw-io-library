@@ -6,15 +6,32 @@ import sys
 from build import DEVICES_FOLDER, draw_device, expand_port, fail, read_device
 
 
-def collapse_ports(ports, range_label):
-    port_range = re.fullmatch(r"(.+) (\d+)-(\d+)", range_label)
-    if not port_range:
-        fail(range_label, "write a range like 'In 1-8'")
-    name, first_number, last_number = port_range.groups()
+# shortcut: L-R always means left and right, change this if a device has ports lettered from L through R
+def expand_range(range_label):
+    stereo_range = re.fullmatch(r"(.+) L-R", range_label)
+    if stereo_range:
+        name = stereo_range[1]
+        return [f"{name} L", f"{name} R"]
 
+    letter_range = re.fullmatch(r"(.+) ([A-Z])-([A-Z])", range_label)
+    if letter_range:
+        name, first_letter, last_letter = letter_range.groups()
+        if first_letter >= last_letter:
+            fail(range_label, "the letters have to be in alphabetical order")
+        letter_codes = range(ord(first_letter), ord(last_letter) + 1)
+        return [f"{name} {chr(letter_code)}" for letter_code in letter_codes]
+
+    number_range = re.fullmatch(r"(.+) (\d+)-(\d+)", range_label)
+    if not number_range:
+        fail(range_label, "write a range like 'In 1-8', 'SDI Out A-B' or 'Aux Out L-R'")
+    name, first_number, last_number = number_range.groups()
     expanded_label = f"{name} {first_number}..{last_number}"
     range_ports = expand_port(expanded_label, "", range_label)
-    range_labels = [label for label, tag in range_ports]
+    return [label for label, tag in range_ports]
+
+
+def collapse_ports(ports, range_label):
+    range_labels = expand_range(range_label)
     matching_ports = [port for port in ports if port[0] in range_labels]
     if not matching_ports:
         return ports

@@ -16,24 +16,34 @@ def find_component_paths():
     return {path.name: path for path in paths if path.suffix in (".yaml", ".drawio")}
 
 
+def is_next_in_range(previous, current):
+    if isinstance(previous, int) and isinstance(current, int):
+        return current == previous + 1
+    if isinstance(previous, str) and isinstance(current, str):
+        is_stereo_pair = previous == "L" and current == "R"
+        return is_stereo_pair or ord(current) == ord(previous) + 1
+    return False
+
+
 def find_port_groups(ports):
     groups = []
     for label, tag in ports:
-        numbered_label = re.fullmatch(r"(.+) (\d+)", label)
-        if not numbered_label:
+        ordered_label = re.fullmatch(r"(.+) (\d+|[A-Z])", label)
+        if not ordered_label:
             continue
-        name = numbered_label[1]
-        number = int(numbered_label[2])
-        continues_last_group = groups and groups[-1] == {
-            "name": name,
-            "tag": tag,
-            "first": groups[-1]["first"],
-            "last": number - 1,
-        }
+        name, position = ordered_label.groups()
+        if position.isdigit():
+            position = int(position)
+        continues_last_group = (
+            groups
+            and groups[-1]["name"] == name
+            and groups[-1]["tag"] == tag
+            and is_next_in_range(groups[-1]["last"], position)
+        )
         if continues_last_group:
-            groups[-1]["last"] = number
+            groups[-1]["last"] = position
         else:
-            groups.append({"name": name, "tag": tag, "first": number, "last": number})
+            groups.append({"name": name, "tag": tag, "first": position, "last": position})
     return [group for group in groups if group["last"] > group["first"]]
 
 
@@ -51,15 +61,22 @@ def list_components():
     return components
 
 
-def draw_component(file_name, range_labels):
+def draw_component(file_name, range_labels, deleted_inputs, deleted_outputs):
     path = find_component_paths().get(file_name)
     if not path:
         fail(file_name, "there is no such component")
     if path.suffix == ".drawio":
-        return read_drawing(path)
+        drawing = read_drawing(path)
+        return {**drawing, "copied_xml": drawing["xml"]}
     device = read_device(path)
     collapse_device(device, range_labels)
-    return draw_device(device)
+    component = draw_device(device)
+
+    device["inputs"] = [port for port in device["inputs"] if port[0] not in deleted_inputs]
+    device["outputs"] = [port for port in device["outputs"] if port[0] not in deleted_outputs]
+    has_ports = device["inputs"] or device["outputs"]
+    component["copied_xml"] = draw_device(device)["xml"] if has_ports else ""
+    return component
 
 
 class EditorHandler(BaseHTTPRequestHandler):
@@ -77,7 +94,12 @@ class EditorHandler(BaseHTTPRequestHandler):
                 answer = list_components()
             elif url.path == "/component":
                 file_name = query.get("file", [""])[0]
-                answer = draw_component(file_name, query.get("range", []))
+                answer = draw_component(
+                    file_name,
+                    query.get("range", []),
+                    query.get("deleted_inputs", []),
+                    query.get("deleted_outputs", []),
+                )
             else:
                 self.send(404, "text/plain", "Not found")
                 return
