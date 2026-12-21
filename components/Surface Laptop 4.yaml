@@ -1,0 +1,6 @@
+label: |
+  Surface Laptop 4
+
+outputs:
+  - USB-A: USB-A
+  - USB-C: USB-C
