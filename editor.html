@@ -87,7 +87,8 @@
         font-weight: 600;
         cursor: pointer;
       }
-      #toolbar #collapse:enabled {
+      #toolbar #collapse:enabled,
+      #toolbar #flip:enabled {
         background: #0969da;
       }
       #toolbar #delete:enabled {
@@ -147,6 +148,7 @@
         <select id="variant" aria-label="Variant"></select>
         <div id="toolbar">
           <button id="collapse" disabled>Collapse</button>
+          <button id="flip" disabled>Flip side</button>
           <button id="delete" disabled>Delete</button>
           <button id="copy">Copy</button>
           <span id="status" role="status"
@@ -168,6 +170,7 @@
       const componentList = document.getElementById("component-list");
       const variantSelect = document.getElementById("variant");
       const collapseButton = document.getElementById("collapse");
+      const flipButton = document.getElementById("flip");
       const deleteButton = document.getElementById("delete");
       const copyButton = document.getElementById("copy");
       const statusText = document.getElementById("status");
@@ -182,7 +185,8 @@
       let selectedPorts = [];
       let collapsedRanges = [];
       let drawnRanges = [];
-      let deletedLabels = { inputs: new Set(), outputs: new Set() };
+      let flippedLabels = new Set();
+      let deletedLabels = new Set();
 
       function showStatus(message, isError) {
         statusText.textContent = message;
@@ -222,7 +226,8 @@
         selectedComponent = component;
         collapsedRanges = [];
         drawnRanges = [];
-        deletedLabels = { inputs: new Set(), outputs: new Set() };
+        flippedLabels = new Set();
+        deletedLabels = new Set();
         document.getElementById("title").textContent = component.title;
         document.getElementById("editor").hidden = false;
         preview.replaceChildren();
@@ -261,17 +266,18 @@
         const requestId = latestRequestId;
         copyButton.disabled = true;
         collapseButton.disabled = true;
+        flipButton.disabled = true;
         deleteButton.disabled = true;
 
         const query = new URLSearchParams({ file: selectedComponent.file });
         for (const { name, first, last } of collapsedRanges) {
           query.append("range", `${name} ${first}-${last}`);
         }
-        for (const label of deletedLabels.inputs) {
-          query.append("deleted_inputs", label);
+        for (const label of flippedLabels) {
+          query.append("flipped", label);
         }
-        for (const label of deletedLabels.outputs) {
-          query.append("deleted_outputs", label);
+        for (const label of deletedLabels) {
+          query.append("deleted", label);
         }
 
         let response;
@@ -377,12 +383,22 @@
         return port;
       }
 
-      function getDeletedLabels(port) {
-        return port.isInput ? deletedLabels.inputs : deletedLabels.outputs;
+      function isDeleted(port) {
+        return deletedLabels.has(port.label);
       }
 
-      function isDeleted(port) {
-        return getDeletedLabels(port).has(port.label);
+      function getRangeLabels(group, first, last) {
+        return group.positions
+          .filter((position) => position >= first && position <= last)
+          .map((position) => `${group.name} ${position}`);
+      }
+
+      function getSinglePortLabels({ group, first, last, label }) {
+        const isCollapsed = group !== -1 && last > first;
+        if (!isCollapsed) {
+          return [label];
+        }
+        return getRangeLabels(selectedComponent.groups[group], first, last);
       }
 
       function createPortCover({ box, isInput }, className) {
@@ -474,6 +490,7 @@
         collapseButton.textContent = range
           ? `Collapse ${range.name} ${range.first}-${range.last}`
           : "Collapse";
+        flipButton.disabled = ports.length === 0;
         deleteButton.disabled = ports.length === 0;
         deleteButton.textContent = isSelectionDeleted() ? "Restore" : "Delete";
         if (ports.length > 0) {
@@ -489,9 +506,20 @@
         const shouldRestore = isSelectionDeleted();
         for (const port of selectedPorts) {
           if (shouldRestore) {
-            getDeletedLabels(port).delete(port.label);
+            deletedLabels.delete(port.label);
           } else {
-            getDeletedLabels(port).add(port.label);
+            deletedLabels.add(port.label);
+          }
+        }
+        updatePreview();
+      }
+
+      function flipSelection() {
+        for (const label of selectedPorts.flatMap(getSinglePortLabels)) {
+          if (flippedLabels.has(label)) {
+            flippedLabels.delete(label);
+          } else {
+            flippedLabels.add(label);
           }
         }
         updatePreview();
@@ -509,11 +537,15 @@
         if (!isOneGroup) {
           return null;
         }
-        return {
-          name: group.name,
-          first: firstPort.first,
-          last: selectedPorts.at(-1).last,
-        };
+        const { first } = firstPort;
+        const { last } = selectedPorts.at(-1);
+        const selectedLabels = selectedPorts.flatMap(getSinglePortLabels);
+        const hasPortOnOtherSide =
+          selectedLabels.length < getRangeLabels(group, first, last).length;
+        if (hasPortOnOtherSide) {
+          return null;
+        }
+        return { name: group.name, first, last };
       }
 
       function getRangesOutside({ name, first, last }) {
@@ -663,6 +695,7 @@
       searchInput.addEventListener("input", showComponentList);
       variantSelect.addEventListener("change", selectVariant);
       collapseButton.addEventListener("click", collapseSelection);
+      flipButton.addEventListener("click", flipSelection);
       deleteButton.addEventListener("click", toggleSelectionDeleted);
       copyButton.addEventListener("click", copyComponent);
       preview.addEventListener("pointerdown", startDrag);

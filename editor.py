@@ -51,8 +51,17 @@ def find_port_groups(ports):
         )
         if continues_last_group:
             groups[-1]["last"] = position
+            groups[-1]["positions"].append(position)
         else:
-            groups.append({"name": name, "tag": tag, "first": position, "last": position})
+            groups.append(
+                {
+                    "name": name,
+                    "tag": tag,
+                    "first": position,
+                    "last": position,
+                    "positions": [position],
+                }
+            )
     return [group for group in groups if group["last"] > group["first"]]
 
 
@@ -84,7 +93,19 @@ def list_components():
     return components
 
 
-def draw_component(file_name, range_labels, deleted_inputs, deleted_outputs):
+# shortcut: finds ports by name only, add the side if a component uses one name on both sides
+def flip_ports(device, flipped_labels):
+    inputs = device["inputs"]
+    outputs = device["outputs"]
+    flipped_inputs = [port for port in inputs if port[0] in flipped_labels]
+    flipped_outputs = [port for port in outputs if port[0] in flipped_labels]
+    kept_inputs = [port for port in inputs if port not in flipped_inputs]
+    kept_outputs = [port for port in outputs if port not in flipped_outputs]
+    device["inputs"] = kept_inputs + flipped_outputs
+    device["outputs"] = kept_outputs + flipped_inputs
+
+
+def draw_component(file_name, range_labels, flipped_labels, deleted_labels):
     path = find_paths_by_file_name().get(file_name)
     if not path:
         fail(file_name, "there is no such component")
@@ -92,11 +113,12 @@ def draw_component(file_name, range_labels, deleted_inputs, deleted_outputs):
         drawing = read_drawing(path)
         return {**drawing, "copied_xml": drawing["xml"]}
     device = read_device(path)
+    flip_ports(device, flipped_labels)
     collapse_device(device, range_labels)
     component = draw_device(device)
 
-    device["inputs"] = [port for port in device["inputs"] if port[0] not in deleted_inputs]
-    device["outputs"] = [port for port in device["outputs"] if port[0] not in deleted_outputs]
+    device["inputs"] = [port for port in device["inputs"] if port[0] not in deleted_labels]
+    device["outputs"] = [port for port in device["outputs"] if port[0] not in deleted_labels]
     has_ports = device["inputs"] or device["outputs"]
     component["copied_xml"] = draw_device(device)["xml"] if has_ports else ""
     return component
@@ -120,8 +142,8 @@ class EditorHandler(BaseHTTPRequestHandler):
                 answer = draw_component(
                     file_name,
                     query.get("range", []),
-                    query.get("deleted_inputs", []),
-                    query.get("deleted_outputs", []),
+                    query.get("flipped", []),
+                    query.get("deleted", []),
                 )
             else:
                 self.send(404, "text/plain", "Not found")
