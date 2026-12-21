@@ -1,5 +1,6 @@
 label: |
-  VideoHub CleanSwitch 12x12
+  VideoHub 12x12
+  CleanSwitch
 
 inputs:
   - In 1..12: SDI

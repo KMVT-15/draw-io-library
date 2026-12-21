@@ -1,5 +1,6 @@
 label: |
-  VideoHub 20x20 12G
+  VideoHub 20x20
+  12G
 
 inputs:
   - In 1..20: SDI

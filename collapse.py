@@ -3,7 +3,7 @@ import re
 import subprocess
 import sys
 
-from build import DEVICES_FOLDER, draw_device, expand_port, fail, read_device
+from build import draw_device, expand_port, fail, find_component_paths, get_component_name, read_device
 
 
 # shortcut: L-R always means left and right, change this if a device has ports lettered from L through R
@@ -65,10 +65,11 @@ def main():
     device_name = sys.argv[1]
     range_labels = sys.argv[2:]
 
-    device_path = DEVICES_FOLDER / f"{device_name}.yaml"
-    if not device_path.exists():
-        device_names = sorted(path.stem for path in DEVICES_FOLDER.glob("*.yaml"))
-        device_list = "\n".join(device_names)
+    yaml_paths = [path for path in find_component_paths() if path.suffix == ".yaml"]
+    device_paths = {get_component_name(path): path for path in yaml_paths}
+    device_path = device_paths.get(device_name)
+    if not device_path:
+        device_list = "\n".join(sorted(device_paths))
         sys.exit(f"There is no device '{device_name}'. Choose from:\n{device_list}")
     device = read_device(device_path)
     collapse_device(device, range_labels)

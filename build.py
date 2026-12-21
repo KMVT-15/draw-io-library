@@ -143,15 +143,25 @@ def fail(location, message):
     sys.exit(f"{location}: {message}. Nothing was built.")
 
 
+def find_component_paths():
+    paths = sorted(DEVICES_FOLDER.rglob("*"))
+    return [path for path in paths if path.is_file() and not path.name.startswith(".")]
+
+
+def get_component_name(path):
+    return " ".join(path.relative_to(DEVICES_FOLDER).with_suffix("").parts)
+
+
 # shortcut: reads only the YAML that device files use, switch to PyYAML if they need more
 def read_device(path):
-    device = {"title": path.stem, "label": [], "inputs": [], "outputs": []}
+    file_name = path.relative_to(DEVICES_FOLDER)
+    device = {"title": get_component_name(path), "label": [], "inputs": [], "outputs": []}
     section = None
 
     for line_number, line in enumerate(
         path.read_text(encoding="utf-8").splitlines(), 1
     ):
-        location = f"{path.name} line {line_number}"
+        location = f"{file_name} line {line_number}"
 
         is_label_line = section == "label" and line.startswith(" ")
         if is_label_line:
@@ -186,7 +196,7 @@ def read_device(path):
             fail(location, f"can't read '{line.strip()}'")
         device[section] += expand_port(port[1], port[2], location)
 
-    check_device(device, path.name)
+    check_device(device, file_name)
     return device
 
 
@@ -339,18 +349,19 @@ def draw_device(device):
 
 # shortcut: ignores rotation when it measures a drawing, handle it if rotated shapes look cut off
 def read_drawing(path):
+    file_name = path.relative_to(DEVICES_FOLDER)
     try:
         drawing = ET.parse(path)
     except ET.ParseError as error:
-        fail(path.name, f"not a draw.io file ({error})")
+        fail(file_name, f"not a draw.io file ({error})")
 
     pages = drawing.findall("diagram")
     if len(pages) != 1:
-        fail(path.name, f"it needs exactly one page, but has {len(pages)}")
+        fail(file_name, f"it needs exactly one page, but has {len(pages)}")
     root = pages[0].find("mxGraphModel/root")
     if root is None:
         fail(
-            path.name,
+            file_name,
             "turn off File > Properties > Compressed in draw.io and save it again",
         )
 
@@ -361,7 +372,7 @@ def read_drawing(path):
         cell.find("mxGeometry") for cell in top_cells if cell.get("vertex") == "1"
     ]
     if not shapes:
-        fail(path.name, "the page has no shapes")
+        fail(file_name, "the page has no shapes")
 
     left = min(number(shape, "x") for shape in shapes)
     top = min(number(shape, "y") for shape in shapes)
@@ -382,7 +393,7 @@ def read_drawing(path):
     root_xml = ET.tostring(root, encoding="unicode").strip()
     root_xml = re.sub(r">\s+<", "><", root_xml)
     return {
-        "title": path.stem,
+        "title": get_component_name(path),
         "xml": f"<mxGraphModel>{root_xml}</mxGraphModel>",
         "w": right - left,
         "h": bottom - top,
@@ -395,17 +406,17 @@ def number(element, attribute):
 
 def read_components():
     components = {}
-    for path in sorted(DEVICES_FOLDER.iterdir()):
-        if path.name.startswith("."):
-            continue
-        if path.stem in components:
-            fail(path.name, "another file has the same name")
+    for path in find_component_paths():
+        name = get_component_name(path)
+        file_name = path.relative_to(DEVICES_FOLDER)
+        if name in components:
+            fail(file_name, "another file has the same name")
         if path.suffix == ".yaml":
-            components[path.stem] = draw_device(read_device(path))
+            components[name] = draw_device(read_device(path))
         elif path.suffix == ".drawio":
-            components[path.stem] = read_drawing(path)
+            components[name] = read_drawing(path)
         else:
-            fail(path.name, "it isn't a .yaml or .drawio file")
+            fail(file_name, "it isn't a .yaml or .drawio file")
     return components
 
 

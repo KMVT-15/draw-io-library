@@ -4,16 +4,25 @@ import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from build import DEVICES_FOLDER, ROOT, draw_device, fail, read_device, read_drawing
+from build import (
+    DEVICES_FOLDER,
+    ROOT,
+    draw_device,
+    fail,
+    find_component_paths,
+    get_component_name,
+    read_device,
+    read_drawing,
+)
 from collapse import collapse_device
 
 HOST = "0.0.0.0"
 PORT = 8000
 
 
-def find_component_paths():
-    paths = sorted(DEVICES_FOLDER.iterdir())
-    return {path.name: path for path in paths if path.suffix in (".yaml", ".drawio")}
+def find_paths_by_file_name():
+    paths = [path for path in find_component_paths() if path.suffix in (".yaml", ".drawio")]
+    return {path.relative_to(DEVICES_FOLDER).as_posix(): path for path in paths}
 
 
 def is_next_in_range(previous, current):
@@ -49,20 +58,34 @@ def find_port_groups(ports):
 
 def list_components():
     components = []
-    for file_name, path in find_component_paths().items():
-        title = path.stem
+    for file_name, path in find_paths_by_file_name().items():
+        title = get_component_name(path)
         groups = []
         if path.suffix == ".yaml":
             device = read_device(path)
             title = device["title"]
             groups = find_port_groups(device["inputs"]) + find_port_groups(device["outputs"])
-        components.append({"file": file_name, "title": title, "groups": groups})
-    components.sort(key=lambda component: component["title"].lower())
+        family = title
+        variant = "Standard"
+        is_in_folder = path.parent != DEVICES_FOLDER
+        if is_in_folder:
+            family = path.parent.name
+            variant = path.stem
+        components.append(
+            {
+                "file": file_name,
+                "title": title,
+                "family": family,
+                "variant": variant,
+                "groups": groups,
+            }
+        )
+    components.sort(key=lambda component: (component["family"].lower(), component["title"].lower()))
     return components
 
 
 def draw_component(file_name, range_labels, deleted_inputs, deleted_outputs):
-    path = find_component_paths().get(file_name)
+    path = find_paths_by_file_name().get(file_name)
     if not path:
         fail(file_name, "there is no such component")
     if path.suffix == ".drawio":

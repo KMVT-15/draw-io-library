@@ -1,500 +1,675 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Component editor</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; display: flex; font: 14px/1.4 system-ui, sans-serif; color: #1f2328; }
-  nav { width: 300px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #d0d7de; background: #f6f8fa; }
-  #search { margin: 12px; }
-  #component-list { margin: 0; padding: 0 12px 12px; overflow-y: auto; list-style: none; }
-  #component-list button { width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
-  #component-list button:hover { background: #e7ebef; }
-  #component-list button[aria-current="true"] { background: #0969da; color: #fff; }
-  main { flex: 1; padding: 20px 24px; overflow: auto; }
-  h1 { margin: 0 0 12px; font-size: 20px; }
-  input { padding: 6px 8px; border: 1px solid #8c959f; border-radius: 6px; font: inherit; }
-  #groups { display: grid; grid-template-columns: max-content 280px; gap: 8px 12px; align-items: center; }
-  #toolbar { position: sticky; top: -20px; padding: 16px 0; background: #fff; }
-  #toolbar button { margin-right: 8px; padding: 8px 16px; border: 0; border-radius: 6px; background: #1a7f37; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-  #toolbar #collapse:enabled { background: #0969da; }
-  #toolbar #delete:enabled { background: #b42318; }
-  #toolbar button:disabled { background: #6e7781; cursor: default; }
-  #status.error { color: #b42318; }
-  #preview { display: block; user-select: none; }
-  #preview .selected-port { fill: #0969da; fill-opacity: 0.25; }
-  #preview .deleted-port { fill: #d0d7de; fill-opacity: 0.8; }
-  #preview button { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 3px; background: linear-gradient(#fff, #fff) center / 8px 2px no-repeat, linear-gradient(#fff, #fff) center / 2px 8px no-repeat, #0969da; cursor: pointer; }
-  #preview text { font-family: Helvetica, Arial, sans-serif; dominant-baseline: central; }
-</style>
-</head>
-<body>
-<nav>
-  <input id="search" type="search" placeholder="Search components" aria-label="Search components">
-  <ul id="component-list"></ul>
-</nav>
-<main>
-  <h1 id="title">Choose a component</h1>
-  <div id="editor" hidden>
-    <div id="groups"></div>
-    <div id="toolbar">
-      <button id="collapse" disabled>Collapse</button>
-      <button id="delete" disabled>Delete</button>
-      <button id="copy">Copy for draw.io</button>
-      <span id="status" role="status">Drag across ports to select them.</span>
-    </div>
-    <svg id="preview" role="group" aria-label="Preview"></svg>
-  </div>
-  <p id="list-error" role="alert"></p>
-</main>
-<script>
-const PREVIEW_SCALE = 1.5;
-const TAG_WIDTH = 40;
-const UNCOLLAPSE_BUTTON_SIZE = 14;
-const PREVIEW_MARGIN = 20;
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Component editor</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        color: #1f2328;
+      }
+      nav {
+        width: 300px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #d0d7de;
+        background: #f6f8fa;
+      }
+      #search {
+        margin: 12px;
+      }
+      #component-list {
+        margin: 0;
+        padding: 0 12px 12px;
+        overflow-y: auto;
+        list-style: none;
+      }
+      #component-list button {
+        width: 100%;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      #component-list button:hover {
+        background: #e7ebef;
+      }
+      #component-list button[aria-current="true"] {
+        background: #0969da;
+        color: #fff;
+      }
+      main {
+        flex: 1;
+        padding: 20px 24px;
+        overflow: auto;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 20px;
+      }
+      input,
+      select {
+        padding: 6px 8px;
+        border: 1px solid #8c959f;
+        border-radius: 6px;
+        font: inherit;
+      }
+      #variant {
+        margin-bottom: 12px;
+      }
+      #toolbar {
+        position: sticky;
+        top: -20px;
+        padding: 16px 0;
+        background: #fff;
+      }
+      #toolbar button {
+        margin-right: 8px;
+        padding: 8px 16px;
+        border: 0;
+        border-radius: 6px;
+        background: #1a7f37;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #toolbar #collapse:enabled {
+        background: #0969da;
+      }
+      #toolbar #delete:enabled {
+        background: #b42318;
+      }
+      #toolbar button:disabled {
+        background: #6e7781;
+        cursor: default;
+      }
+      #status.error {
+        color: #b42318;
+      }
+      #preview {
+        display: block;
+        user-select: none;
+      }
+      #preview .selected-port {
+        fill: #0969da;
+        fill-opacity: 0.25;
+      }
+      #preview .deleted-port {
+        fill: #d0d7de;
+        fill-opacity: 0.8;
+      }
+      #preview button {
+        display: block;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 3px;
+        background:
+          linear-gradient(#fff, #fff) center / 8px 2px no-repeat,
+          linear-gradient(#fff, #fff) center / 2px 8px no-repeat,
+          #0969da;
+        cursor: pointer;
+      }
+      #preview text {
+        font-family: Helvetica, Arial, sans-serif;
+        dominant-baseline: central;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <input
+        id="search"
+        type="search"
+        placeholder="Search components"
+        aria-label="Search components"
+      />
+      <ul id="component-list"></ul>
+    </nav>
+    <main>
+      <h1 id="title">Choose a component</h1>
+      <div id="editor" hidden>
+        <select id="variant" aria-label="Variant"></select>
+        <div id="toolbar">
+          <button id="collapse" disabled>Collapse</button>
+          <button id="delete" disabled>Delete</button>
+          <button id="copy">Copy</button>
+          <span id="status" role="status"
+            >Drag across ports to select them.</span
+          >
+        </div>
+        <svg id="preview" role="group" aria-label="Preview"></svg>
+      </div>
+      <p id="list-error" role="alert"></p>
+    </main>
+    <script>
+      const PREVIEW_SCALE = 1.5;
+      const TAG_WIDTH = 40;
+      const UNCOLLAPSE_BUTTON_SIZE = 14;
+      const PREVIEW_MARGIN = 20;
+      const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-const searchInput = document.getElementById("search");
-const componentList = document.getElementById("component-list");
-const groupList = document.getElementById("groups");
-const collapseButton = document.getElementById("collapse");
-const deleteButton = document.getElementById("delete");
-const copyButton = document.getElementById("copy");
-const statusText = document.getElementById("status");
-const preview = document.getElementById("preview");
+      const searchInput = document.getElementById("search");
+      const componentList = document.getElementById("component-list");
+      const variantSelect = document.getElementById("variant");
+      const collapseButton = document.getElementById("collapse");
+      const deleteButton = document.getElementById("delete");
+      const copyButton = document.getElementById("copy");
+      const statusText = document.getElementById("status");
+      const preview = document.getElementById("preview");
 
-let components = [];
-let selectedComponent = null;
-let copiedXml = "";
-let latestRequestId = 0;
-let drawnPorts = [];
-let dragStartPort = null;
-let selectedPorts = [];
-let deletedLabels = { inputs: new Set(), outputs: new Set() };
+      let components = [];
+      let selectedComponent = null;
+      let copiedXml = "";
+      let latestRequestId = 0;
+      let drawnPorts = [];
+      let dragStartPort = null;
+      let selectedPorts = [];
+      let collapsedRanges = [];
+      let drawnRanges = [];
+      let deletedLabels = { inputs: new Set(), outputs: new Set() };
 
-function showStatus(message, isError) {
-  statusText.textContent = message;
-  statusText.classList.toggle("error", isError);
-}
+      function showStatus(message, isError) {
+        statusText.textContent = message;
+        statusText.classList.toggle("error", isError);
+      }
 
-function showComponentList() {
-  const searchText = searchInput.value.trim().toLowerCase();
-  const matchingComponents = components.filter((component) => component.title.toLowerCase().includes(searchText));
-  const items = matchingComponents.map(createListItem);
-  componentList.replaceChildren(...items);
-}
+      function showComponentList() {
+        const searchText = searchInput.value.trim().toLowerCase();
+        const matchingComponents = components.filter((component) => {
+          const searchedText = `${component.title} ${component.family} ${component.variant}`;
+          return searchedText.toLowerCase().includes(searchText);
+        });
+        const firstMatchByFamily = new Map();
+        for (const component of matchingComponents) {
+          if (!firstMatchByFamily.has(component.family)) {
+            firstMatchByFamily.set(component.family, component);
+          }
+        }
+        const items = [...firstMatchByFamily.values()].map(createListItem);
+        componentList.replaceChildren(...items);
+      }
 
-function createListItem(component) {
-  const button = document.createElement("button");
-  button.textContent = component.title;
-  button.setAttribute("aria-current", component === selectedComponent);
-  button.addEventListener("click", () => selectComponent(component));
-  const item = document.createElement("li");
-  item.append(button);
-  return item;
-}
+      function createListItem(component) {
+        const button = document.createElement("button");
+        button.textContent = component.family;
+        button.setAttribute(
+          "aria-current",
+          component.family === selectedComponent?.family,
+        );
+        button.addEventListener("click", () => selectComponent(component));
+        const item = document.createElement("li");
+        item.append(button);
+        return item;
+      }
 
-function selectComponent(component) {
-  selectedComponent = component;
-  deletedLabels = { inputs: new Set(), outputs: new Set() };
-  document.getElementById("title").textContent = component.title;
-  document.getElementById("editor").hidden = false;
-  groupList.replaceChildren(...component.groups.flatMap(createGroupFields));
-  preview.replaceChildren();
-  for (const button of componentList.querySelectorAll("button")) {
-    button.setAttribute("aria-current", button.textContent === component.title);
-  }
-  updatePreview();
-}
+      function selectComponent(component) {
+        selectedComponent = component;
+        collapsedRanges = [];
+        drawnRanges = [];
+        deletedLabels = { inputs: new Set(), outputs: new Set() };
+        document.getElementById("title").textContent = component.title;
+        document.getElementById("editor").hidden = false;
+        preview.replaceChildren();
+        for (const button of componentList.querySelectorAll("button")) {
+          button.setAttribute(
+            "aria-current",
+            button.textContent === component.family,
+          );
+        }
+        showVariants();
+        updatePreview();
+      }
 
-function createGroupFields(group, index) {
-  const label = document.createElement("label");
-  label.htmlFor = `group-${index}`;
-  label.textContent = `${group.name} ${group.first} to ${group.last}`;
-  const input = document.createElement("input");
-  input.id = `group-${index}`;
-  input.dataset.name = group.name;
-  input.placeholder = `Ranges to collapse, like ${group.first}-${group.last}`;
-  input.addEventListener("input", updatePreview);
-  return [label, input];
-}
+      function showVariants() {
+        const variants = components.filter(
+          (component) => component.family === selectedComponent.family,
+        );
+        const options = variants.map(
+          (component) => new Option(component.variant, component.file),
+        );
+        variantSelect.replaceChildren(...options);
+        variantSelect.value = selectedComponent.file;
+        variantSelect.hidden = variants.length === 1;
+      }
 
-function readRangeLabels() {
-  const rangeLabels = [];
-  for (const input of groupList.querySelectorAll("input")) {
-    const ranges = input.value.split(",").map((range) => range.replace(/\s/g, ""));
-    const collapsedRanges = ranges.filter((range) => range !== "" && !/^(\d+|[A-Z])$/.test(range));
-    rangeLabels.push(...collapsedRanges.map((range) => `${input.dataset.name} ${range}`));
-  }
-  return rangeLabels;
-}
+      function selectVariant() {
+        selectComponent(
+          components.find(
+            (component) => component.file === variantSelect.value,
+          ),
+        );
+      }
 
-async function updatePreview() {
-  latestRequestId += 1;
-  const requestId = latestRequestId;
-  copyButton.disabled = true;
-  collapseButton.disabled = true;
-  deleteButton.disabled = true;
+      async function updatePreview() {
+        latestRequestId += 1;
+        const requestId = latestRequestId;
+        copyButton.disabled = true;
+        collapseButton.disabled = true;
+        deleteButton.disabled = true;
 
-  const query = new URLSearchParams({ file: selectedComponent.file });
-  for (const rangeLabel of readRangeLabels()) {
-    query.append("range", rangeLabel);
-  }
-  for (const label of deletedLabels.inputs) {
-    query.append("deleted_inputs", label);
-  }
-  for (const label of deletedLabels.outputs) {
-    query.append("deleted_outputs", label);
-  }
+        const query = new URLSearchParams({ file: selectedComponent.file });
+        for (const { name, first, last } of collapsedRanges) {
+          query.append("range", `${name} ${first}-${last}`);
+        }
+        for (const label of deletedLabels.inputs) {
+          query.append("deleted_inputs", label);
+        }
+        for (const label of deletedLabels.outputs) {
+          query.append("deleted_outputs", label);
+        }
 
-  let response;
-  let responseText;
-  try {
-    response = await fetch(`component?${query}`);
-    responseText = await response.text();
-  } catch {
-    if (requestId === latestRequestId) {
-      showStatus("Can't reach the server.", true);
-    }
-    return;
-  }
+        let response;
+        let responseText;
+        try {
+          response = await fetch(`component?${query}`);
+          responseText = await response.text();
+        } catch {
+          if (requestId === latestRequestId) {
+            showStatus("Can't reach the server.", true);
+          }
+          return;
+        }
 
-  const isOutdated = requestId !== latestRequestId;
-  if (isOutdated) {
-    return;
-  }
-  if (!response.ok) {
-    showStatus(responseText, true);
-    return;
-  }
-  const component = JSON.parse(responseText);
-  copiedXml = component.copied_xml;
-  drawPreview(component);
-  const isEmpty = copiedXml === "";
-  copyButton.disabled = isEmpty;
-  if (isEmpty) {
-    showStatus("Every port is deleted. Restore one to copy.", false);
-    return;
-  }
-  const hasPorts = drawnPorts.length > 0;
-  showStatus(hasPorts ? "Drag across ports to select them." : "", false);
-}
+        const isOutdated = requestId !== latestRequestId;
+        if (isOutdated) {
+          return;
+        }
+        if (!response.ok) {
+          collapsedRanges = drawnRanges;
+          showStatus(responseText, true);
+          return;
+        }
+        const component = JSON.parse(responseText);
+        drawnRanges = collapsedRanges;
+        copiedXml = component.copied_xml;
+        drawPreview(component);
+        const isEmpty = copiedXml === "";
+        copyButton.disabled = isEmpty;
+        if (isEmpty) {
+          showStatus("Every port is deleted. Restore one to copy.", false);
+          return;
+        }
+        const hasPorts = drawnPorts.length > 0;
+        showStatus(hasPorts ? "Drag across ports to select them." : "", false);
+      }
 
-function drawPreview(component) {
-  const root = new DOMParser().parseFromString(component.xml, "text/xml");
-  const shapes = [...root.querySelectorAll('mxCell[vertex="1"]')];
-  const positions = new Map();
-  const elements = [];
-  drawnPorts = [];
-  for (const shape of shapes) {
-    const geometry = shape.querySelector("mxGeometry");
-    const parentPosition = positions.get(shape.getAttribute("parent")) ?? { x: 0, y: 0 };
-    const box = {
-      x: parentPosition.x + Number(geometry.getAttribute("x")),
-      y: parentPosition.y + Number(geometry.getAttribute("y")),
-      width: Number(geometry.getAttribute("width")),
-      height: Number(geometry.getAttribute("height")),
-    };
-    positions.set(shape.getAttribute("id"), box);
-    elements.push(...createShapeElements(shape, box));
-    const isPortLabel = shape.getAttribute("style")?.startsWith("text;");
-    if (isPortLabel) {
-      drawnPorts.push(createDrawnPort(shape, box));
-    }
-  }
-  for (const port of drawnPorts) {
-    if (isDeleted(port)) {
-      elements.push(createPortCover(port, "deleted-port"));
-    }
-    const isCollapsed = port.group !== -1 && port.last > port.first;
-    if (isCollapsed) {
-      elements.push(createUncollapseButton(port));
-    }
-  }
-  const previewWidth = component.w + 2 * PREVIEW_MARGIN;
-  preview.setAttribute("viewBox", `${-PREVIEW_MARGIN} -1 ${previewWidth} ${component.h + 2}`);
-  preview.setAttribute("width", previewWidth * PREVIEW_SCALE);
-  preview.setAttribute("height", (component.h + 2) * PREVIEW_SCALE);
-  preview.replaceChildren(...elements);
-  selectPorts([]);
-}
+      function drawPreview(component) {
+        const root = new DOMParser().parseFromString(component.xml, "text/xml");
+        const shapes = [...root.querySelectorAll('mxCell[vertex="1"]')];
+        const positions = new Map();
+        const elements = [];
+        drawnPorts = [];
+        for (const shape of shapes) {
+          const geometry = shape.querySelector("mxGeometry");
+          const parentPosition = positions.get(
+            shape.getAttribute("parent"),
+          ) ?? { x: 0, y: 0 };
+          const box = {
+            x: parentPosition.x + Number(geometry.getAttribute("x")),
+            y: parentPosition.y + Number(geometry.getAttribute("y")),
+            width: Number(geometry.getAttribute("width")),
+            height: Number(geometry.getAttribute("height")),
+          };
+          positions.set(shape.getAttribute("id"), box);
+          elements.push(...createShapeElements(shape, box));
+          const isPortLabel = shape.getAttribute("style")?.startsWith("text;");
+          if (isPortLabel) {
+            drawnPorts.push(createDrawnPort(shape, box));
+          }
+        }
+        for (const port of drawnPorts) {
+          if (isDeleted(port)) {
+            elements.push(createPortCover(port, "deleted-port"));
+          }
+          const isCollapsed = port.group !== -1 && port.last > port.first;
+          if (isCollapsed) {
+            elements.push(createUncollapseButton(port));
+          }
+        }
+        const previewWidth = component.w + 2 * PREVIEW_MARGIN;
+        preview.setAttribute(
+          "viewBox",
+          `${-PREVIEW_MARGIN} -1 ${previewWidth} ${component.h + 2}`,
+        );
+        preview.setAttribute("width", previewWidth * PREVIEW_SCALE);
+        preview.setAttribute("height", (component.h + 2) * PREVIEW_SCALE);
+        preview.replaceChildren(...elements);
+        selectPorts([]);
+      }
 
-function readPosition(text) {
-  const isNumber = /^\d+$/.test(text);
-  return isNumber ? Number(text) : text;
-}
+      function readPosition(text) {
+        const isNumber = /^\d+$/.test(text);
+        return isNumber ? Number(text) : text;
+      }
 
-function createDrawnPort(shape, box) {
-  const isInput = shape.getAttribute("style").includes("align=left");
-  const label = readHtmlText(shape.getAttribute("value"));
-  const orderedLabel = label.match(/^(.+) (\d+|[A-Z])(?:-(\d+|[A-Z]))?$/);
-  const port = { isInput, box, label, group: -1 };
-  if (orderedLabel) {
-    const [, name, first, last] = orderedLabel;
-    port.first = readPosition(first);
-    port.last = readPosition(last ?? first);
-    port.group = selectedComponent.groups.findIndex(
-      (group) => group.name === name && group.first <= port.first && group.last >= port.last
-    );
-  }
-  return port;
-}
+      function createDrawnPort(shape, box) {
+        const isInput = shape.getAttribute("style").includes("align=left");
+        const label = readHtmlText(shape.getAttribute("value"));
+        const orderedLabel = label.match(/^(.+) (\d+|[A-Z])(?:-(\d+|[A-Z]))?$/);
+        const port = { isInput, box, label, group: -1 };
+        if (orderedLabel) {
+          const [, name, first, last] = orderedLabel;
+          port.first = readPosition(first);
+          port.last = readPosition(last ?? first);
+          port.group = selectedComponent.groups.findIndex(
+            (group) =>
+              group.name === name &&
+              group.first <= port.first &&
+              group.last >= port.last,
+          );
+        }
+        return port;
+      }
 
-function getDeletedLabels(port) {
-  return port.isInput ? deletedLabels.inputs : deletedLabels.outputs;
-}
+      function getDeletedLabels(port) {
+        return port.isInput ? deletedLabels.inputs : deletedLabels.outputs;
+      }
 
-function isDeleted(port) {
-  return getDeletedLabels(port).has(port.label);
-}
+      function isDeleted(port) {
+        return getDeletedLabels(port).has(port.label);
+      }
 
-function createPortCover({ box, isInput }, className) {
-  return createSvgElement("rect", {
-    class: className,
-    x: isInput ? box.x - TAG_WIDTH : box.x,
-    y: box.y,
-    width: box.width + TAG_WIDTH,
-    height: box.height,
-  });
-}
+      function createPortCover({ box, isInput }, className) {
+        return createSvgElement("rect", {
+          class: className,
+          x: isInput ? box.x - TAG_WIDTH : box.x,
+          y: box.y,
+          width: box.width + TAG_WIDTH,
+          height: box.height,
+        });
+      }
 
-function createUncollapseButton(port) {
-  const { box, isInput, label } = port;
-  const button = document.createElement("button");
-  button.title = `Un-collapse ${label}`;
-  button.setAttribute("aria-label", button.title);
-  button.addEventListener("pointerdown", (event) => event.stopPropagation());
-  button.addEventListener("click", () => uncollapsePort(port));
+      function createUncollapseButton(port) {
+        const { box, isInput, label } = port;
+        const button = document.createElement("button");
+        button.title = `Un-collapse ${label}`;
+        button.setAttribute("aria-label", button.title);
+        button.addEventListener("pointerdown", (event) =>
+          event.stopPropagation(),
+        );
+        button.addEventListener("click", () => uncollapsePort(port));
 
-  const container = createSvgElement("foreignObject", {
-    x: isInput ? box.x - TAG_WIDTH - UNCOLLAPSE_BUTTON_SIZE - 3 : box.x + box.width + TAG_WIDTH + 3,
-    y: box.y + (box.height - UNCOLLAPSE_BUTTON_SIZE) / 2,
-    width: UNCOLLAPSE_BUTTON_SIZE,
-    height: UNCOLLAPSE_BUTTON_SIZE,
-  });
-  container.append(button);
-  return container;
-}
+        const container = createSvgElement("foreignObject", {
+          x: isInput
+            ? box.x - TAG_WIDTH - UNCOLLAPSE_BUTTON_SIZE - 3
+            : box.x + box.width + TAG_WIDTH + 3,
+          y: box.y + (box.height - UNCOLLAPSE_BUTTON_SIZE) / 2,
+          width: UNCOLLAPSE_BUTTON_SIZE,
+          height: UNCOLLAPSE_BUTTON_SIZE,
+        });
+        container.append(button);
+        return container;
+      }
 
-function findPortAt(event, isInput) {
-  const pointer = new DOMPoint(event.clientX, event.clientY).matrixTransform(preview.getScreenCTM().inverse());
-  const sidePorts = drawnPorts.filter((port) => port.isInput === isInput);
-  const distances = sidePorts.map((port) => Math.abs(port.box.y + port.box.height / 2 - pointer.y));
-  return sidePorts[distances.indexOf(Math.min(...distances))];
-}
+      function findPortAt(event, isInput) {
+        const pointer = new DOMPoint(
+          event.clientX,
+          event.clientY,
+        ).matrixTransform(preview.getScreenCTM().inverse());
+        const sidePorts = drawnPorts.filter((port) => port.isInput === isInput);
+        const distances = sidePorts.map((port) =>
+          Math.abs(port.box.y + port.box.height / 2 - pointer.y),
+        );
+        return sidePorts[distances.indexOf(Math.min(...distances))];
+      }
 
-function startDrag(event) {
-  const isMainButton = event.button === 0;
-  if (!isMainButton) {
-    return;
-  }
-  const previewBox = preview.getBoundingClientRect();
-  const isInput = event.clientX < previewBox.left + previewBox.width / 2;
-  dragStartPort = findPortAt(event, isInput);
-  if (!dragStartPort) {
-    selectPorts([]);
-    return;
-  }
-  preview.setPointerCapture(event.pointerId);
-  selectPorts([dragStartPort]);
-}
+      function startDrag(event) {
+        const isMainButton = event.button === 0;
+        if (!isMainButton) {
+          return;
+        }
+        const previewBox = preview.getBoundingClientRect();
+        const isInput = event.clientX < previewBox.left + previewBox.width / 2;
+        dragStartPort = findPortAt(event, isInput);
+        if (!dragStartPort) {
+          selectPorts([]);
+          return;
+        }
+        preview.setPointerCapture(event.pointerId);
+        selectPorts([dragStartPort]);
+      }
 
-function continueDrag(event) {
-  if (!dragStartPort) {
-    return;
-  }
-  const rows = [drawnPorts.indexOf(dragStartPort), drawnPorts.indexOf(findPortAt(event, dragStartPort.isInput))];
-  selectPorts(drawnPorts.slice(Math.min(...rows), Math.max(...rows) + 1));
-}
+      function continueDrag(event) {
+        if (!dragStartPort) {
+          return;
+        }
+        const rows = [
+          drawnPorts.indexOf(dragStartPort),
+          drawnPorts.indexOf(findPortAt(event, dragStartPort.isInput)),
+        ];
+        selectPorts(drawnPorts.slice(Math.min(...rows), Math.max(...rows) + 1));
+      }
 
-function endDrag() {
-  dragStartPort = null;
-}
+      function endDrag() {
+        dragStartPort = null;
+      }
 
-function selectPorts(ports) {
-  selectedPorts = ports;
-  for (const highlight of preview.querySelectorAll(".selected-port")) {
-    highlight.remove();
-  }
-  for (const port of ports) {
-    preview.append(createPortCover(port, "selected-port"));
-  }
+      function selectPorts(ports) {
+        selectedPorts = ports;
+        for (const highlight of preview.querySelectorAll(".selected-port")) {
+          highlight.remove();
+        }
+        for (const port of ports) {
+          preview.append(createPortCover(port, "selected-port"));
+        }
 
-  const range = findSelectedRange();
-  collapseButton.disabled = !range;
-  collapseButton.textContent = range ? `Collapse ${range.name} ${range.first}-${range.last}` : "Collapse";
-  deleteButton.disabled = ports.length === 0;
-  deleteButton.textContent = isSelectionDeleted() ? "Restore" : "Delete";
-  if (ports.length > 0) {
-    showStatus("", false);
-  }
-}
+        const range = findSelectedRange();
+        collapseButton.disabled = !range;
+        collapseButton.textContent = range
+          ? `Collapse ${range.name} ${range.first}-${range.last}`
+          : "Collapse";
+        deleteButton.disabled = ports.length === 0;
+        deleteButton.textContent = isSelectionDeleted() ? "Restore" : "Delete";
+        if (ports.length > 0) {
+          showStatus("", false);
+        }
+      }
 
-function isSelectionDeleted() {
-  return selectedPorts.length > 0 && selectedPorts.every(isDeleted);
-}
+      function isSelectionDeleted() {
+        return selectedPorts.length > 0 && selectedPorts.every(isDeleted);
+      }
 
-function toggleSelectionDeleted() {
-  const shouldRestore = isSelectionDeleted();
-  for (const port of selectedPorts) {
-    if (shouldRestore) {
-      getDeletedLabels(port).delete(port.label);
-    } else {
-      getDeletedLabels(port).add(port.label);
-    }
-  }
-  updatePreview();
-}
+      function toggleSelectionDeleted() {
+        const shouldRestore = isSelectionDeleted();
+        for (const port of selectedPorts) {
+          if (shouldRestore) {
+            getDeletedLabels(port).delete(port.label);
+          } else {
+            getDeletedLabels(port).add(port.label);
+          }
+        }
+        updatePreview();
+      }
 
-function findSelectedRange() {
-  if (selectedPorts.length < 2) {
-    return null;
-  }
-  const firstPort = selectedPorts[0];
-  const group = selectedComponent.groups[firstPort.group];
-  const isOneGroup = group && selectedPorts.every((port) => port.group === firstPort.group);
-  if (!isOneGroup) {
-    return null;
-  }
-  return { name: group.name, group: firstPort.group, first: firstPort.first, last: selectedPorts.at(-1).last };
-}
+      function findSelectedRange() {
+        if (selectedPorts.length < 2) {
+          return null;
+        }
+        const firstPort = selectedPorts[0];
+        const group = selectedComponent.groups[firstPort.group];
+        const isOneGroup =
+          group &&
+          selectedPorts.every((port) => port.group === firstPort.group);
+        if (!isOneGroup) {
+          return null;
+        }
+        return {
+          name: group.name,
+          first: firstPort.first,
+          last: selectedPorts.at(-1).last,
+        };
+      }
 
-function readRangeStart(range) {
-  return readPosition(range.split("-")[0].trim());
-}
+      function getRangesOutside({ name, first, last }) {
+        return collapsedRanges.filter((range) => {
+          const isInside =
+            range.name === name && range.first >= first && range.last <= last;
+          return !isInside;
+        });
+      }
 
-function readRangesOutside(input, first, last) {
-  const ranges = input.value.split(",").map((range) => range.trim());
-  return ranges.filter((range) => {
-    const start = readRangeStart(range);
-    const isInside = start >= first && start <= last;
-    return range !== "" && !isInside;
-  });
-}
+      function uncollapsePort({ group, first, last }) {
+        const { name } = selectedComponent.groups[group];
+        collapsedRanges = getRangesOutside({ name, first, last });
+        updatePreview();
+      }
 
-function uncollapsePort(port) {
-  const { name } = selectedComponent.groups[port.group];
-  for (const input of groupList.querySelectorAll("input")) {
-    if (input.dataset.name === name) {
-      input.value = readRangesOutside(input, port.first, port.last).join(", ");
-    }
-  }
-  updatePreview();
-}
+      function collapseSelection() {
+        const selectedRange = findSelectedRange();
+        collapsedRanges = [...getRangesOutside(selectedRange), selectedRange];
+        updatePreview();
+      }
 
-function collapseSelection() {
-  const { group, first, last } = findSelectedRange();
-  const input = document.getElementById(`group-${group}`);
-  const allRanges = [...readRangesOutside(input, first, last), `${first}-${last}`];
-  allRanges.sort((range, otherRange) => (readRangeStart(range) < readRangeStart(otherRange) ? -1 : 1));
-  input.value = allRanges.join(", ");
-  updatePreview();
-}
+      function createSvgElement(name, attributes) {
+        const element = document.createElementNS(SVG_NAMESPACE, name);
+        for (const [attribute, value] of Object.entries(attributes)) {
+          element.setAttribute(attribute, value);
+        }
+        return element;
+      }
 
-function createSvgElement(name, attributes) {
-  const element = document.createElementNS(SVG_NAMESPACE, name);
-  for (const [attribute, value] of Object.entries(attributes)) {
-    element.setAttribute(attribute, value);
-  }
-  return element;
-}
+      // shortcut: draws only boxes, text, hexagons and arrows, add shapes here when custom drawings use others
+      function createShapeElements(shape, box) {
+        const style = shape.getAttribute("style") ?? "";
+        const right = box.x + box.width;
+        const bottom = box.y + box.height;
+        const middle = box.y + box.height / 2;
+        let corners = [
+          [box.x, box.y],
+          [right, box.y],
+          [right, bottom],
+          [box.x, bottom],
+        ];
+        if (style.includes("shape=hexagon")) {
+          corners = [
+            [box.x, middle],
+            [box.x + 6, box.y],
+            [right - 6, box.y],
+            [right, middle],
+            [right - 6, bottom],
+            [box.x + 6, bottom],
+          ];
+        }
+        if (style.includes("arrows2.arrow")) {
+          corners = [
+            [box.x, box.y],
+            [right - 7, box.y],
+            [right, middle],
+            [right - 7, bottom],
+            [box.x, bottom],
+          ];
+        }
+        if (style.includes("flipH=1")) {
+          corners = corners.map(([x, y]) => [box.x + right - x, y]);
+        }
 
-// shortcut: draws only boxes, text, hexagons and arrows, add shapes here when custom drawings use others
-function createShapeElements(shape, box) {
-  const style = shape.getAttribute("style") ?? "";
-  const right = box.x + box.width;
-  const bottom = box.y + box.height;
-  const middle = box.y + box.height / 2;
-  let corners = [[box.x, box.y], [right, box.y], [right, bottom], [box.x, bottom]];
-  if (style.includes("shape=hexagon")) {
-    corners = [[box.x, middle], [box.x + 6, box.y], [right - 6, box.y], [right, middle], [right - 6, bottom], [box.x + 6, bottom]];
-  }
-  if (style.includes("arrows2.arrow")) {
-    corners = [[box.x, box.y], [right - 7, box.y], [right, middle], [right - 7, bottom], [box.x, bottom]];
-  }
-  if (style.includes("flipH=1")) {
-    corners = corners.map(([x, y]) => [box.x + right - x, y]);
-  }
+        const text = createTextElement(shape, box, style);
+        const isTextOnly = style.startsWith("text;");
+        if (isTextOnly) {
+          return [text];
+        }
+        const outline = createSvgElement("polygon", {
+          points: corners.join(" "),
+          fill: "#fff",
+          stroke: "#000",
+        });
+        return [outline, text];
+      }
 
-  const text = createTextElement(shape, box, style);
-  const isTextOnly = style.startsWith("text;");
-  if (isTextOnly) {
-    return [text];
-  }
-  const outline = createSvgElement("polygon", { points: corners.join(" "), fill: "#fff", stroke: "#000" });
-  return [outline, text];
-}
+      function readHtmlText(html) {
+        return new DOMParser().parseFromString(html, "text/html").body
+          .textContent;
+      }
 
-function readHtmlText(html) {
-  return new DOMParser().parseFromString(html, "text/html").body.textContent;
-}
+      function createTextElement(shape, box, style) {
+        const fontSize = Number(style.match(/fontSize=(\d+)/)?.[1] ?? 12);
+        const lineHeight = fontSize * 1.2;
+        const lines = (shape.getAttribute("value") ?? "").split("<br>");
 
-function createTextElement(shape, box, style) {
-  const fontSize = Number(style.match(/fontSize=(\d+)/)?.[1] ?? 12);
-  const lineHeight = fontSize * 1.2;
-  const lines = (shape.getAttribute("value") ?? "").split("<br>");
+        let x = box.x + box.width / 2;
+        let anchor = "middle";
+        if (style.includes("align=left")) {
+          x = box.x + 2;
+          anchor = "start";
+        }
+        if (style.includes("align=right")) {
+          x = box.x + box.width - 2;
+          anchor = "end";
+        }
+        let firstLineY =
+          box.y + box.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+        if (style.includes("verticalAlign=top")) {
+          firstLineY = box.y + 6 + lineHeight / 2;
+        }
 
-  let x = box.x + box.width / 2;
-  let anchor = "middle";
-  if (style.includes("align=left")) {
-    x = box.x + 2;
-    anchor = "start";
-  }
-  if (style.includes("align=right")) {
-    x = box.x + box.width - 2;
-    anchor = "end";
-  }
-  let firstLineY = box.y + box.height / 2 - ((lines.length - 1) * lineHeight) / 2;
-  if (style.includes("verticalAlign=top")) {
-    firstLineY = box.y + 6 + lineHeight / 2;
-  }
+        const text = createSvgElement("text", {
+          "font-size": fontSize,
+          "text-anchor": anchor,
+        });
+        lines.forEach((line, index) => {
+          const span = createSvgElement("tspan", {
+            x,
+            y: firstLineY + index * lineHeight,
+          });
+          span.textContent = readHtmlText(line);
+          text.append(span);
+        });
+        return text;
+      }
 
-  const text = createSvgElement("text", { "font-size": fontSize, "text-anchor": anchor });
-  lines.forEach((line, index) => {
-    const span = createSvgElement("tspan", { x, y: firstLineY + index * lineHeight });
-    span.textContent = readHtmlText(line);
-    text.append(span);
-  });
-  return text;
-}
+      // shortcut: uses the older copy command because plain http pages can't use navigator.clipboard, switch when served over https
+      function copyComponent() {
+        const textArea = document.createElement("textarea");
+        textArea.value = copiedXml;
+        document.body.append(textArea);
+        textArea.select();
+        const isCopied = document.execCommand("copy");
+        textArea.remove();
+        copyButton.focus();
+        if (isCopied) {
+          showStatus("Copied. Paste it into draw.io.", false);
+        } else {
+          showStatus("The browser blocked copying.", true);
+        }
+      }
 
-// shortcut: uses the older copy command because plain http pages can't use navigator.clipboard, switch when served over https
-function copyComponent() {
-  const textArea = document.createElement("textarea");
-  textArea.value = copiedXml;
-  document.body.append(textArea);
-  textArea.select();
-  const isCopied = document.execCommand("copy");
-  textArea.remove();
-  copyButton.focus();
-  if (isCopied) {
-    showStatus("Copied. Paste it into draw.io.", false);
-  } else {
-    showStatus("The browser blocked copying.", true);
-  }
-}
+      async function loadComponents() {
+        const response = await fetch("components");
+        if (!response.ok) {
+          document.getElementById("list-error").textContent =
+            await response.text();
+          return;
+        }
+        components = await response.json();
+        showComponentList();
+      }
 
-async function loadComponents() {
-  const response = await fetch("components");
-  if (!response.ok) {
-    document.getElementById("list-error").textContent = await response.text();
-    return;
-  }
-  components = await response.json();
-  showComponentList();
-}
-
-searchInput.addEventListener("input", showComponentList);
-collapseButton.addEventListener("click", collapseSelection);
-deleteButton.addEventListener("click", toggleSelectionDeleted);
-copyButton.addEventListener("click", copyComponent);
-preview.addEventListener("pointerdown", startDrag);
-preview.addEventListener("pointermove", continueDrag);
-preview.addEventListener("pointerup", endDrag);
-preview.addEventListener("pointercancel", endDrag);
-loadComponents();
-</script>
-</body>
+      searchInput.addEventListener("input", showComponentList);
+      variantSelect.addEventListener("change", selectVariant);
+      collapseButton.addEventListener("click", collapseSelection);
+      deleteButton.addEventListener("click", toggleSelectionDeleted);
+      copyButton.addEventListener("click", copyComponent);
+      preview.addEventListener("pointerdown", startDrag);
+      preview.addEventListener("pointermove", continueDrag);
+      preview.addEventListener("pointerup", endDrag);
+      preview.addEventListener("pointercancel", endDrag);
+      loadComponents();
+    </script>
+  </body>
 </html>

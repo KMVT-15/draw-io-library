@@ -17,12 +17,12 @@ outputs:
   - Aux Out R: RCA
   - Monitor Out L: 1/4"
   - Monitor Out R: 1/4"
-  - Headphones 1..2: 1/4"
+  - Phones 1..2: 1/4"
   - AES/EBU Out: XLR
   - AES50 A: RJ45
   - AES50 B: RJ45
   - Ultranet: RJ45
   - MIDI Out: DIN
   - Ethernet: RJ45
-  - X-USB Card: USB-B
+  - X-LIVE Card: USB-B
   - USB-A: USB-A
