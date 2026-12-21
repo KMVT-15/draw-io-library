@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component editor</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; font: 14px/1.4 system-ui, sans-serif; color: #1f2328; }
+  nav { width: 300px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #d0d7de; background: #f6f8fa; }
+  #search { margin: 12px; }
+  #component-list { margin: 0; padding: 0 12px 12px; overflow-y: auto; list-style: none; }
+  #component-list button { width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
+  #component-list button:hover { background: #e7ebef; }
+  #component-list button[aria-current="true"] { background: #0969da; color: #fff; }
+  main { flex: 1; padding: 20px 24px; overflow: auto; }
+  h1 { margin: 0 0 12px; font-size: 20px; }
+  input { padding: 6px 8px; border: 1px solid #8c959f; border-radius: 6px; font: inherit; }
+  #groups { display: grid; grid-template-columns: max-content 280px; gap: 8px 12px; align-items: center; }
+  #toolbar { position: sticky; top: -20px; padding: 16px 0; background: #fff; }
+  #toolbar button { margin-right: 8px; padding: 8px 16px; border: 0; border-radius: 6px; background: #1a7f37; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  #toolbar #collapse:enabled { background: #0969da; }
+  #toolbar button:disabled { background: #6e7781; cursor: default; }
+  #status.error { color: #b42318; }
+  #preview { display: block; user-select: none; }
+  #preview .selected-port { fill: #0969da; fill-opacity: 0.25; }
+  #preview text { font-family: Helvetica, Arial, sans-serif; dominant-baseline: central; }
+</style>
+</head>
+<body>
+<nav>
+  <input id="search" type="search" placeholder="Search components" aria-label="Search components">
+  <ul id="component-list"></ul>
+</nav>
+<main>
+  <h1 id="title">Choose a component</h1>
+  <div id="editor" hidden>
+    <div id="groups"></div>
+    <div id="toolbar">
+      <button id="collapse" disabled>Collapse</button>
+      <button id="copy">Copy for draw.io</button>
+      <span id="status" role="status">Drag across ports to select them.</span>
+    </div>
+    <svg id="preview" role="img" aria-label="Preview"></svg>
+  </div>
+  <p id="list-error" role="alert"></p>
+</main>
+<script>
+const PREVIEW_SCALE = 1.5;
+const TAG_WIDTH = 40;
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+const searchInput = document.getElementById("search");
+const componentList = document.getElementById("component-list");
+const groupList = document.getElementById("groups");
+const collapseButton = document.getElementById("collapse");
+const copyButton = document.getElementById("copy");
+const statusText = document.getElementById("status");
+const preview = document.getElementById("preview");
+
+let components = [];
+let selectedComponent = null;
+let drawnXml = "";
+let latestRequestId = 0;
+let drawnPorts = [];
+let dragStartPort = null;
+let selectedPorts = [];
+
+function showStatus(message, isError) {
+  statusText.textContent = message;
+  statusText.classList.toggle("error", isError);
+}
+
+function showComponentList() {
+  const searchText = searchInput.value.trim().toLowerCase();
+  const matchingComponents = components.filter((component) => component.title.toLowerCase().includes(searchText));
+  const items = matchingComponents.map(createListItem);
+  componentList.replaceChildren(...items);
+}
+
+function createListItem(component) {
+  const button = document.createElement("button");
+  button.textContent = component.title;
+  button.setAttribute("aria-current", component === selectedComponent);
+  button.addEventListener("click", () => selectComponent(component));
+  const item = document.createElement("li");
+  item.append(button);
+  return item;
+}
+
+function selectComponent(component) {
+  selectedComponent = component;
+  document.getElementById("title").textContent = component.title;
+  document.getElementById("editor").hidden = false;
+  groupList.replaceChildren(...component.groups.flatMap(createGroupFields));
+  preview.replaceChildren();
+  for (const button of componentList.querySelectorAll("button")) {
+    button.setAttribute("aria-current", button.textContent === component.title);
+  }
+  updatePreview();
+}
+
+function createGroupFields(group, index) {
+  const label = document.createElement("label");
+  label.htmlFor = `group-${index}`;
+  label.textContent = `${group.name} ${group.first} to ${group.last}`;
+  const input = document.createElement("input");
+  input.id = `group-${index}`;
+  input.dataset.name = group.name;
+  input.placeholder = `Ranges to collapse, like ${group.first}-${group.last}`;
+  input.addEventListener("input", updatePreview);
+  return [label, input];
+}
+
+function readRangeLabels() {
+  const rangeLabels = [];
+  for (const input of groupList.querySelectorAll("input")) {
+    const ranges = input.value.split(",").map((range) => range.replace(/\s/g, ""));
+    const collapsedRanges = ranges.filter((range) => range !== "" && !/^\d+$/.test(range));
+    rangeLabels.push(...collapsedRanges.map((range) => `${input.dataset.name} ${range}`));
+  }
+  return rangeLabels;
+}
+
+async function updatePreview() {
+  latestRequestId += 1;
+  const requestId = latestRequestId;
+  copyButton.disabled = true;
+  collapseButton.disabled = true;
+
+  const query = new URLSearchParams({ file: selectedComponent.file });
+  for (const rangeLabel of readRangeLabels()) {
+    query.append("range", rangeLabel);
+  }
+
+  let response;
+  let responseText;
+  try {
+    response = await fetch(`component?${query}`);
+    responseText = await response.text();
+  } catch {
+    if (requestId === latestRequestId) {
+      showStatus("Can't reach the server.", true);
+    }
+    return;
+  }
+
+  const isOutdated = requestId !== latestRequestId;
+  if (isOutdated) {
+    return;
+  }
+  if (!response.ok) {
+    showStatus(responseText, true);
+    return;
+  }
+  const component = JSON.parse(responseText);
+  drawnXml = component.xml;
+  drawPreview(component);
+  const canCollapse = selectedComponent.groups.length > 0;
+  showStatus(canCollapse ? "Drag across ports to select them." : "", false);
+  copyButton.disabled = false;
+}
+
+function drawPreview(component) {
+  const root = new DOMParser().parseFromString(component.xml, "text/xml");
+  const shapes = [...root.querySelectorAll('mxCell[vertex="1"]')];
+  const positions = new Map();
+  const elements = [];
+  drawnPorts = [];
+  for (const shape of shapes) {
+    const geometry = shape.querySelector("mxGeometry");
+    const parentPosition = positions.get(shape.getAttribute("parent")) ?? { x: 0, y: 0 };
+    const box = {
+      x: parentPosition.x + Number(geometry.getAttribute("x")),
+      y: parentPosition.y + Number(geometry.getAttribute("y")),
+      width: Number(geometry.getAttribute("width")),
+      height: Number(geometry.getAttribute("height")),
+    };
+    positions.set(shape.getAttribute("id"), box);
+    elements.push(...createShapeElements(shape, box));
+    const isPortLabel = shape.getAttribute("style")?.startsWith("text;");
+    if (isPortLabel) {
+      drawnPorts.push(createDrawnPort(shape, box));
+    }
+  }
+  preview.setAttribute("viewBox", `-1 -1 ${component.w + 2} ${component.h + 2}`);
+  preview.setAttribute("width", (component.w + 2) * PREVIEW_SCALE);
+  preview.setAttribute("height", (component.h + 2) * PREVIEW_SCALE);
+  preview.replaceChildren(...elements);
+  selectPorts([]);
+}
+
+function createDrawnPort(shape, box) {
+  const isInput = shape.getAttribute("style").includes("align=left");
+  const numberedLabel = shape.getAttribute("value").match(/^(.+) (\d+)(?:-(\d+))?$/);
+  const port = { isInput, box, group: null };
+  if (numberedLabel) {
+    const [, name, first, last] = numberedLabel;
+    port.first = Number(first);
+    port.last = Number(last ?? first);
+    port.group = selectedComponent.groups.findIndex(
+      (group) => group.name === name && group.first <= port.first && group.last >= port.last
+    );
+  }
+  return port;
+}
+
+function findPortAt(event, isInput) {
+  const pointer = new DOMPoint(event.clientX, event.clientY).matrixTransform(preview.getScreenCTM().inverse());
+  const sidePorts = drawnPorts.filter((port) => port.isInput === isInput);
+  const distances = sidePorts.map((port) => Math.abs(port.box.y + port.box.height / 2 - pointer.y));
+  return sidePorts[distances.indexOf(Math.min(...distances))];
+}
+
+function startDrag(event) {
+  const isMainButton = event.button === 0;
+  if (!isMainButton) {
+    return;
+  }
+  const previewBox = preview.getBoundingClientRect();
+  const isInput = event.clientX < previewBox.left + previewBox.width / 2;
+  dragStartPort = findPortAt(event, isInput);
+  if (!dragStartPort) {
+    selectPorts([]);
+    return;
+  }
+  preview.setPointerCapture(event.pointerId);
+  selectPorts([dragStartPort]);
+}
+
+function continueDrag(event) {
+  if (!dragStartPort) {
+    return;
+  }
+  const rows = [drawnPorts.indexOf(dragStartPort), drawnPorts.indexOf(findPortAt(event, dragStartPort.isInput))];
+  selectPorts(drawnPorts.slice(Math.min(...rows), Math.max(...rows) + 1));
+}
+
+function endDrag() {
+  dragStartPort = null;
+}
+
+function selectPorts(ports) {
+  selectedPorts = ports;
+  for (const highlight of preview.querySelectorAll(".selected-port")) {
+    highlight.remove();
+  }
+  for (const { box, isInput } of ports) {
+    preview.append(createSvgElement("rect", {
+      class: "selected-port",
+      x: isInput ? box.x - TAG_WIDTH : box.x,
+      y: box.y,
+      width: box.width + TAG_WIDTH,
+      height: box.height,
+    }));
+  }
+
+  const range = findSelectedRange();
+  collapseButton.disabled = !range;
+  collapseButton.textContent = range ? `Collapse ${range.name} ${range.first}-${range.last}` : "Collapse";
+  const isInvalidSelection = ports.length > 1 && !range;
+  if (isInvalidSelection) {
+    showStatus("Select ports from one numbered group, like In 1 to In 8.", false);
+  } else if (ports.length > 0) {
+    showStatus("", false);
+  }
+}
+
+function findSelectedRange() {
+  if (selectedPorts.length < 2) {
+    return null;
+  }
+  const firstPort = selectedPorts[0];
+  const group = selectedComponent.groups[firstPort.group];
+  const isOneGroup = group && selectedPorts.every((port) => port.group === firstPort.group);
+  if (!isOneGroup) {
+    return null;
+  }
+  return { name: group.name, group: firstPort.group, first: firstPort.first, last: selectedPorts.at(-1).last };
+}
+
+function collapseSelection() {
+  const { group, first, last } = findSelectedRange();
+  const input = document.getElementById(`group-${group}`);
+  const ranges = input.value.split(",").map((range) => range.trim());
+  const otherRanges = ranges.filter((range) => {
+    const firstNumber = parseInt(range, 10);
+    const isReplaced = firstNumber >= first && firstNumber <= last;
+    return range !== "" && !isReplaced;
+  });
+  const allRanges = [...otherRanges, `${first}-${last}`];
+  allRanges.sort((range, otherRange) => parseInt(range, 10) - parseInt(otherRange, 10));
+  input.value = allRanges.join(", ");
+  updatePreview();
+}
+
+function createSvgElement(name, attributes) {
+  const element = document.createElementNS(SVG_NAMESPACE, name);
+  for (const [attribute, value] of Object.entries(attributes)) {
+    element.setAttribute(attribute, value);
+  }
+  return element;
+}
+
+// shortcut: draws only boxes, text, hexagons and arrows, add shapes here when custom drawings use others
+function createShapeElements(shape, box) {
+  const style = shape.getAttribute("style") ?? "";
+  const right = box.x + box.width;
+  const bottom = box.y + box.height;
+  const middle = box.y + box.height / 2;
+  let corners = [[box.x, box.y], [right, box.y], [right, bottom], [box.x, bottom]];
+  if (style.includes("shape=hexagon")) {
+    corners = [[box.x, middle], [box.x + 6, box.y], [right - 6, box.y], [right, middle], [right - 6, bottom], [box.x + 6, bottom]];
+  }
+  if (style.includes("arrows2.arrow")) {
+    corners = [[box.x, box.y], [right - 7, box.y], [right, middle], [right - 7, bottom], [box.x, bottom]];
+  }
+
+  const text = createTextElement(shape, box, style);
+  const isTextOnly = style.startsWith("text;");
+  if (isTextOnly) {
+    return [text];
+  }
+  const outline = createSvgElement("polygon", { points: corners.join(" "), fill: "#fff", stroke: "#000" });
+  return [outline, text];
+}
+
+function createTextElement(shape, box, style) {
+  const fontSize = Number(style.match(/fontSize=(\d+)/)?.[1] ?? 12);
+  const lineHeight = fontSize * 1.2;
+  const lines = (shape.getAttribute("value") ?? "").split("<br>");
+
+  let x = box.x + box.width / 2;
+  let anchor = "middle";
+  if (style.includes("align=left")) {
+    x = box.x + 2;
+    anchor = "start";
+  }
+  if (style.includes("align=right")) {
+    x = box.x + box.width - 2;
+    anchor = "end";
+  }
+  let firstLineY = box.y + box.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+  if (style.includes("verticalAlign=top")) {
+    firstLineY = box.y + 6 + lineHeight / 2;
+  }
+
+  const text = createSvgElement("text", { "font-size": fontSize, "text-anchor": anchor });
+  lines.forEach((line, index) => {
+    const span = createSvgElement("tspan", { x, y: firstLineY + index * lineHeight });
+    span.textContent = new DOMParser().parseFromString(line, "text/html").body.textContent;
+    text.append(span);
+  });
+  return text;
+}
+
+// shortcut: uses the older copy command because plain http pages can't use navigator.clipboard, switch when served over https
+function copyComponent() {
+  const textArea = document.createElement("textarea");
+  textArea.value = drawnXml;
+  document.body.append(textArea);
+  textArea.select();
+  const isCopied = document.execCommand("copy");
+  textArea.remove();
+  copyButton.focus();
+  if (isCopied) {
+    showStatus("Copied. Paste it into draw.io.", false);
+  } else {
+    showStatus("The browser blocked copying.", true);
+  }
+}
+
+async function loadComponents() {
+  const response = await fetch("components");
+  if (!response.ok) {
+    document.getElementById("list-error").textContent = await response.text();
+    return;
+  }
+  components = await response.json();
+  showComponentList();
+}
+
+searchInput.addEventListener("input", showComponentList);
+collapseButton.addEventListener("click", collapseSelection);
+copyButton.addEventListener("click", copyComponent);
+preview.addEventListener("pointerdown", startDrag);
+preview.addEventListener("pointermove", continueDrag);
+preview.addEventListener("pointerup", endDrag);
+preview.addEventListener("pointercancel", endDrag);
+loadComponents();
+</script>
+</body>
+</html>
