@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 DEVICES_FOLDER = ROOT / "components"
 BUILD_FOLDER = ROOT / "build"
 COMPONENTS_FOLDER = BUILD_FOLDER / "components"
+LIBRARY_TITLE = "A/V Devices"
 
 ROW_HEIGHT = 20
 TAG_WIDTH = 40
@@ -430,7 +431,8 @@ def write_library(components):
         for component in components.values()
     ]
     entries.sort(key=lambda entry: entry["title"].lower())
-    library = "<mxlibrary>" + json.dumps(entries, indent=2) + "</mxlibrary>\n"
+    opening_tag = f"<mxlibrary title={quoteattr(LIBRARY_TITLE)}>"
+    library = opening_tag + json.dumps(entries, indent=2) + "</mxlibrary>\n"
     (BUILD_FOLDER / "library.xml").write_text(library, encoding="utf-8")
 
 
