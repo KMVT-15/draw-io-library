@@ -1,0 +1,12 @@
+label: |
+  Teranex Mini
+  HDMI to SDI 12G
+
+inputs:
+  - HDMI In: HDMI
+  - Audio In L: XLR
+  - Audio In R: XLR
+
+outputs:
+  - SDI Out 1..2: SDI
+  - Ethernet: RJ45

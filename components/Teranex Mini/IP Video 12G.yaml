@@ -1,0 +1,11 @@
+label: |
+  Teranex Mini
+  IP Video 12G
+
+inputs:
+  - SDI In: SDI
+
+outputs:
+  - SDI Out 1..2: SDI
+  - Ethernet: RJ45
+  - 10G Ethernet: SFP

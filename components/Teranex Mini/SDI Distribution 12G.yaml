@@ -1,0 +1,10 @@
+label: |
+  Teranex Mini
+  SDI Distribution 12G
+
+inputs:
+  - SDI In: SDI
+
+outputs:
+  - SDI Out 1..8: SDI
+  - Ethernet: RJ45

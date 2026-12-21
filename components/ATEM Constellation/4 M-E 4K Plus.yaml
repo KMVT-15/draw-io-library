@@ -1,0 +1,23 @@
+title: ATEM Constellation 4 M/E 4K Plus
+label: |
+  ATEM Constellation
+  4 M/E 4K Plus
+
+inputs:
+  - In 1..80: SDI
+  - Audio In 1..2: 1/4"
+  - MADI In 1..2: BNC
+  - Ref In: BNC
+  - TC In: XLR
+
+outputs:
+  - Out 1..48: SDI
+  - MV 1..4: SDI
+  - Audio Out 1..2: 1/4"
+  - MADI Out 1..4: BNC
+  - TC Out: XLR
+  - USB-C: USB-C
+  - Ethernet 1..2: RJ45
+  - RS-422: RJ12
+  - Talkback: RJ45
+  - Headset: XLR

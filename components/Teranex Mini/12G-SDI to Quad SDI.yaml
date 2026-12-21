@@ -1,0 +1,14 @@
+label: |
+  Teranex Mini
+  12G-SDI to Quad SDI
+
+inputs:
+  - SDI In: SDI
+
+outputs:
+  - SDI Out A: SDI
+  - SDI Out B: SDI
+  - SDI Out C: SDI
+  - SDI Out D: SDI
+  - SDI Loop Out: SDI
+  - Ethernet: RJ45

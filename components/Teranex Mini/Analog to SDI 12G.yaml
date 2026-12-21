@@ -1,0 +1,14 @@
+label: |
+  Teranex Mini
+  Analog to SDI 12G
+
+inputs:
+  - Y/Composite In: BNC
+  - B-Y/S-Video Y In: BNC
+  - R-Y/S-Video C In: BNC
+  - Audio In L: XLR
+  - Audio In R: XLR
+
+outputs:
+  - SDI Out 1..2: SDI
+  - Ethernet: RJ45

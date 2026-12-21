@@ -1,0 +1,13 @@
+label: |
+  VideoHub 80x80
+  12G
+
+inputs:
+  - In 1..80: SDI
+  - Ref In: BNC
+  - Ethernet: RJ45
+  - USB-C: USB-C
+
+outputs:
+  - Out 1..80: SDI
+  - Ref Out: BNC

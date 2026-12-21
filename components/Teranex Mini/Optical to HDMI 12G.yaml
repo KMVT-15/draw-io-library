@@ -1,0 +1,14 @@
+label: |
+  Teranex Mini
+  Optical to HDMI 12G
+
+inputs:
+  - Optical In: LC
+  - SDI In: SDI
+
+outputs:
+  - HDMI Out: HDMI
+  - Optical Loop Out: LC
+  - Audio Out L: XLR
+  - Audio Out R: XLR
+  - Ethernet: RJ45

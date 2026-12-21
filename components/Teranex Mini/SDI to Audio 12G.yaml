@@ -1,0 +1,15 @@
+label: |
+  Teranex Mini
+  SDI to Audio 12G
+
+inputs:
+  - SDI In: SDI
+
+outputs:
+  - SDI Loop Out: SDI
+  - Audio Out L: XLR
+  - Audio Out R: XLR
+  - Stereo Out L: RCA
+  - Stereo Out R: RCA
+  - Optical Audio Out: S/PDIF
+  - Ethernet: RJ45
