@@ -1,0 +1,11 @@
+label: |
+  Dell
+  OptiPlex 3080
+
+outputs:
+  - DP Out: DP
+  - HDMI Out: HDMI
+  - Line Out: 3.5mm
+  - Headset: 3.5mm
+  - Ethernet: RJ45
+  - USB-A 1..8: USB-A

@@ -1,0 +1,6 @@
+label: |
+  Vizrt 2-Stripe
+  Control Panel
+
+inputs:
+  - Ethernet: RJ45

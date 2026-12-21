@@ -1,0 +1,11 @@
+label: |
+  SmartView Duo
+
+inputs:
+  - SDI In 1..2: SDI
+  - Tally: DB9
+  - Ethernet In: RJ45
+
+outputs:
+  - SDI Loop Out 1..2: SDI
+  - Ethernet Out: RJ45

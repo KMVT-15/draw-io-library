@@ -1,0 +1,11 @@
+label: |
+  SmartView HD
+
+inputs:
+  - SDI In: SDI
+  - Tally: DB9
+  - Ethernet In: RJ45
+
+outputs:
+  - SDI Loop Out: SDI
+  - Ethernet Out: RJ45

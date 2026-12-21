@@ -1,0 +1,16 @@
+label: |
+  HyperDeck
+  Studio 2
+
+inputs:
+  - SDI In: SDI
+  - HDMI In: HDMI
+  - Ref In: BNC
+  - RS-422: DB9
+  - Ethernet: RJ45
+
+outputs:
+  - SDI Out 1..2: SDI
+  - SDI Loop Out: SDI
+  - SDI Monitor Out: SDI
+  - HDMI Out: HDMI

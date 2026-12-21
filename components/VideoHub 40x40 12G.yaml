@@ -1,0 +1,12 @@
+label: |
+  VideoHub 40x40 12G
+
+inputs:
+  - In 1..40: SDI
+  - Ref In: BNC
+  - Ethernet: RJ45
+  - USB-C: USB-C
+
+outputs:
+  - Out 1..40: SDI
+  - Ref Out: BNC

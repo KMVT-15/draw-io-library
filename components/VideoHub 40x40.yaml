@@ -1,12 +1,11 @@
 label: |
-  BlackMagic VideoHub
-  40x40 12G
+  VideoHub 40x40
 
 inputs:
   - In 1..40: SDI
   - Ref In: BNC
+  - RS-422: RS-422
   - Ethernet: RJ45
-  - USB-C: USB-C
 
 outputs:
   - Out 1..40: SDI

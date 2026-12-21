@@ -1,0 +1,11 @@
+label: |
+  VideoHub 20x20
+
+inputs:
+  - In 1..20: SDI
+  - Ref In: BNC
+  - RS-422: RJ-7
+  - Ethernet: RJ45
+
+outputs:
+  - Out 1..20: SDI
